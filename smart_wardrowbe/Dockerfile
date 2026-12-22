@@ -2,9 +2,10 @@
 # workers and the Next.js frontend in a single container, started by run.sh.
 #
 # Home Assistant builds an app from this folder alone, so the code is cloned from the repo: the
-# tag kleerkast-v<app version>, which marks the exact code that was tested for that version. Work
-# in progress on main never ends up in a build, and a version whose tag is missing fails to
-# build instead of installing something else. The Supervisor passes BUILD_VERSION.
+# branch kleerkast-v<app version>, which holds the exact code that was tested for that version and
+# is never changed afterwards. Work in progress on main never ends up in a build, and a version
+# whose branch is missing fails to build instead of installing something else. The Supervisor
+# passes BUILD_VERSION.
 
 FROM alpine/git:latest AS source
 ARG BUILD_VERSION

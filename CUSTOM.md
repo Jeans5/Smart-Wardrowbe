@@ -66,12 +66,12 @@ cd frontend && npm run vocab:gen && npx tsc --noEmit && npm run i18n:check && np
 
 ## Vrijgeven
 
-Home Assistant bouwt de tag `kleerkast-v<versie>`, niet wat er op `main` staat. Pas dus als alles
-slaagt:
+Home Assistant bouwt de tak `kleerkast-v<versie>`, niet wat er op `main` staat. Zo'n versietak
+wijzigt nooit meer; een verbetering krijgt een nieuw nummer. Pas dus als alles slaagt:
 
 1. Zet de nieuwe versie in `smart_wardrowbe/config.yaml` en beschrijf ze in
    `smart_wardrowbe/CHANGELOG.md`.
-2. Push eerst de tag en dan pas `main`:
-   `git tag kleerkast-v0.2.0 && git push origin kleerkast-v0.2.0 && git push origin main`.
+2. Push eerst de versietak en dan pas `main`, want `main` is wat Home Assistant als nieuwe versie
+   ziet: `git push origin main:refs/heads/kleerkast-v0.2.0 && git push origin main`.
 
 Loopt het toch mis, zet dan in Home Assistant de back-up van voor de update terug.
