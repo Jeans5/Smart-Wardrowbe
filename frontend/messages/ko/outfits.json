@@ -14,8 +14,10 @@
     "legendOnDemand": "즉시",
     "legendScheduled": "예약됨",
     "monthlyCount": "이번 달 {count, plural, other {코디 #개}}",
+    "nextMonth": "다음 달",
     "noOutfitsOnDay": "이 날에는 코디가 없어요",
     "outfitCount": "{count, plural, other {코디 #개}}",
+    "previousMonth": "이전 달",
     "weekDays": {
       "fri": "금",
       "mon": "월",
@@ -38,6 +40,7 @@
     "pairing": "페어링",
     "replacement": "대체",
     "studio": "스튜디오",
+    "wearSummary": "{count, plural, =0 {아직 안 입음} other {# 번 입음, 최근 {date}}}",
     "woreInsteadFallback": "{occasion} (대신 착용)",
     "worn": "착용함"
   },
@@ -66,7 +69,10 @@
     "undated": "날짜 없음",
     "wearToday": "오늘 입기",
     "wearTodayError": "오늘 입기 기록 실패",
-    "wornCount": "{count, plural, other {#회 착용}}"
+    "wornCount": "{count, plural, other {#회 착용}}",
+    "wornOnAnotherDay": "다른 날 착용함",
+    "logWear": "착용 기록",
+    "wearLogged": "착용이 기록되었습니다"
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",
@@ -81,7 +87,8 @@
     "required": "필수",
     "occasion": "상황",
     "pickOccasion": "저장하기 전에 상황을 선택하세요.",
-    "skippedItem": "{name} 건너뜀: {reason}",
+    "season": "계절",
+    "skippedItem": "{name} 아이템은 건너뛰었어요. 같은 자리에 {other} 아이템이 이미 있어요",
     "warnings": {
       "multipleBottoms": "하의가 여러 개 선택되었어요.",
       "noBottoms": "하의가 선택되지 않았어요.",
@@ -93,6 +100,7 @@
     "ai": "아직 AI 추천이 없어요.",
     "all": "아직 코디가 없어요. 첫 룩을 만들어 보세요!",
     "myLooks": "아직 룩북 템플릿이 없어요.",
+    "notWorn": "안 입은 룩북 룩이 없어요.",
     "pairings": "아직 페어링이 없어요.",
     "replacements": "아직 대체 코디가 없어요.",
     "worn": "아직 착용한 코디가 없어요."
@@ -100,9 +108,12 @@
   "filters": {
     "ai": "AI",
     "all": "전체",
+    "anySeason": "모든 계절",
     "lookbook": "룩북",
+    "notWorn": "안 입은 룩",
     "pairings": "페어링",
     "replacements": "대체",
+    "season": "계절",
     "worn": "착용함"
   },
   "itemPicker": {
@@ -165,6 +176,12 @@
   },
   "newOutfit": "새 코디",
   "search": "룩북 검색...",
+  "sort": {
+    "label": "룩북 정렬",
+    "leastWorn": "가장 적게 입은 순",
+    "newest": "최신순",
+    "wornLongestAgo": "가장 오래 전에 입은 순"
+  },
   "subtitle": "내 룩, 착용한 코디, AI 추천",
   "title": "코디",
   "totalCount": "총 {count}개",

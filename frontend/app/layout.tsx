@@ -5,17 +5,15 @@ import { getLocale, getMessages } from 'next-intl/server';
 import './globals.css';
 import { Providers } from './providers';
 import { LOCALE_METADATA, type SupportedLocale } from '@/lib/i18n/locales';
+import { customMetadata, customViewport } from '@/lib/custom/branding';
 
 export const dynamic = 'force-dynamic';
 
 const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Kleerkast',
+  title: 'Wardrowbe',
   description: 'AI-powered wardrobe management and outfit recommendations',
-  applicationName: 'Kleerkast',
-  // Added to an iPad or iPhone home screen, the app opens full screen under this name.
-  appleWebApp: { capable: true, title: 'Kleerkast', statusBarStyle: 'default' },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -28,14 +26,15 @@ export const metadata: Metadata = {
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   },
+  ...customMetadata,
 };
 
 export const viewport: Viewport = {
-  themeColor: '#3A0F27',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  ...customViewport,
 };
 
 export default async function RootLayout({

@@ -53,7 +53,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Analytics** - See what you wear, what you don't, color distribution
 - **Fully self-hosted** - Your data stays on your hardware
 - **Works with any AI** - OpenAI, Ollama, LocalAI, or any OpenAI-compatible API
-- **9 languages** - English, Chinese (Simplified & Traditional), Korean, Japanese, French, German, Italian, Dutch. Pick one in Settings or let it follow your browser; to add or improve a translation, see [Internationalization](CONTRIBUTING.md#internationalization)
+- **8 languages** - English, Chinese (Simplified & Traditional), Korean, Japanese, French, German, Italian. Pick one in Settings or let it follow your browser; to add or improve a translation, see [Internationalization](CONTRIBUTING.md#internationalization)
 
 ## Screenshots
 
@@ -169,6 +169,16 @@ to an external agent. You can also disable a single capability with
 (suggestions/pairings); unset switches inherit the master. The effective state is
 reported at `GET /api/v1/capabilities`. Defaults keep internal AI **on**, so
 existing deployments are unaffected.
+
+When internal AI is fully off, the web app hides Suggest, Pairings and AI Learning
+from the navigation, sends those pages back to the dashboard, and drops the AI
+buttons (suggest, generate pairings, re-analyze, the analysis queue, "Let AI finish"
+in the outfit builder and the AI endpoint settings), while adding, editing and
+wearing items and building outfits by hand all keep working. If an external agent
+fills in suggestions and pairings for you, set `AI_UI_ENABLED=true` on the backend
+to keep that UI; `AI_UI_ENABLED=false` hides it even with internal AI on, while
+uploads are still tagged in the background. It is read at runtime, so no frontend
+rebuild is needed.
 
 </details>
 
@@ -289,6 +299,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `OIDC_ISSUER_URL` | OIDC provider URL (enables SSO login) | No |
 | `OIDC_CLIENT_ID` | OIDC client ID | If OIDC |
 | `OIDC_CLIENT_SECRET` | OIDC client secret | If OIDC |
+| `OIDC_MOBILE_CLIENT_ID` | Separate public OIDC client ID (no secret) handed to the native mobile app. Falls back to `OIDC_CLIENT_ID` | No |
 | `OIDC_CA_BUNDLE` | Path inside the backend container to a PEM CA certificate the backend trusts for the OIDC provider (private CA or self-signed certs) | No |
 | `NODE_EXTRA_CA_CERTS` | Path inside the frontend container to a PEM CA certificate Node trusts on top of the system store, for the OIDC provider and an `https` `BACKEND_URL` | No |
 | `LOCAL_DNS` | Custom DNS server for container name resolution (e.g. local OIDC host) | No |
@@ -308,11 +319,11 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `NTFY_TOKEN` | Access token for `NTFY_SERVER`, used for any ntfy channel on that server that has no token of its own | No |
 | `SMTP_HOST` | SMTP server for email notifications | No |
 | `SMTP_PORT` | SMTP port (default: 587) | No |
-| `SMTP_USER` | SMTP username | No |
-| `SMTP_PASSWORD` | SMTP password | No |
+| `SMTP_USER` | SMTP username; leave unset for a relay that accepts mail without authentication | No |
+| `SMTP_PASSWORD` | SMTP password; only used with `SMTP_USER` | No |
 | `SMTP_USE_TLS` | Use STARTTLS for SMTP (default: true) | No |
 | `SMTP_FROM_NAME` | Sender name on notification emails (default: Wardrowbe) | No |
-| `SMTP_FROM_EMAIL` | Sender address (default: `SMTP_USER`) | No |
+| `SMTP_FROM_EMAIL` | Sender address (default: `SMTP_USER`); required when `SMTP_USER` is unset | No |
 
 </details>
 
@@ -355,6 +366,12 @@ See [.env.example](.env.example) for all options.
 
 To enable OIDC, set `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` in your `.env`, and register `{NEXTAUTH_URL}/api/auth/callback/oidc` as the callback/redirect URI in your provider (e.g. `http://localhost:8080/api/auth/callback/oidc`).
 
+**Mobile app and providers that require a public client (e.g. AWS Cognito):** the web app signs in with a confidential client (`OIDC_CLIENT_ID` + `OIDC_CLIENT_SECRET`), but the native app runs the Authorization Code flow with PKCE itself and has no secret. If it reuses the web client, the provider rejects the token exchange with `invalid_client_secret`. Create a second client in the same provider/user pool and set `OIDC_MOBILE_CLIENT_ID` to it:
+
+- Client type: public, no client secret. Flow: Authorization Code with PKCE. Scopes: `openid email profile`.
+- Redirect URI: `{public URL}/api/v1/auth/mobile-callback` (it forwards to the app's `wardrowbe://auth/callback`).
+- `OIDC_ISSUER_URL` stays the same. The backend accepts ID tokens issued to either client.
+
 <details>
 <summary>OIDC provider with a self-signed certificate or private CA</summary>
 
@@ -387,7 +404,7 @@ An account can sign in through more than one provider. To block a person or unli
 
 ### Notifications
 
-Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, or **email** (set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` in `.env`).
+Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, or **email** (set `SMTP_HOST` and either `SMTP_USER`/`SMTP_PASSWORD` or, for a relay without authentication, `SMTP_FROM_EMAIL` in `.env`).
 
 ### Weather and location
 

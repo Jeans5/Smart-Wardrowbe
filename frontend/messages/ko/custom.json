@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "다른 계정 사용",
+    "signInAs": "{name}(으)로 로그인",
+    "title": "누가 옷을 입나요?",
+    "switchProfile": "프로필 전환"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "상품 사진 만들기"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "상품 사진을 만들지 못했습니다. 사진은 변경되지 않았습니다.",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "이 서버에는 상품 사진이 설정되어 있지 않습니다.",
+      "SOURCE_BUSY": "이 사진은 아직 회전 중이거나 상품 사진으로 만드는 중입니다. 완료된 후 다시 시도하세요."
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "상품 사진 만들기 실패",
+        "removeBackgroundQueued": "상품 사진 대기 중",
+        "removingBackground": "상품 사진 만드는 중...",
+        "removingBackgroundElapsed": "상품 사진 만드는 중… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, other {#개 아이템에 이미 상품 사진이 있습니다}}",
+        "removeBackgroundConfirmDescription": "선택한 {count, plural, other {#개}} 아이템을 AI가 다림질된 흰 배경의 상품 사진으로 다시 그립니다. Gemini 사용 시 사진당 몇 센트가 듭니다. 원본 사진은 보관되며 나중에 아이템별로 복원할 수 있습니다.",
+        "removeBackgroundConfirmTitle": "{count, plural, other {#개}} 아이템의 상품 사진을 만들까요?",
+        "removeBackgroundError": "상품 사진을 대기열에 추가하지 못했습니다",
+        "removeBackgroundQueued": "{count, plural, other {#개 아이템을 상품 사진 대기열에 추가했습니다}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "상품 사진을 만들지 못했습니다"
+        },
+        "titles": {
+          "removeBackground": "상품 사진 만들기",
+          "undoBackgroundRemoval": "원본 사진으로 되돌리기"
+        }
+      }
+    }
+  }
+}

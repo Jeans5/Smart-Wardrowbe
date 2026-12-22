@@ -11,11 +11,10 @@
     "clearSelection": "選択をクリア",
     "noneSelected": "未選択",
     "reanalyze": "再分析",
-    "removeBackground": "Remove background",
-    "rotateCcw": "Rotate left",
-    "rotateCw": "Rotate right",
-    "selectAllMatching": "一致する{count}件すべてを選択",
-    "makeProductPhoto": "Make product photo"
+    "removeBackground": "背景を削除",
+    "rotateCcw": "左に回転",
+    "rotateCw": "右に回転",
+    "selectAllMatching": "一致する{count}件すべてを選択"
   },
   "cancel": "キャンセル",
   "change": "変更",
@@ -75,5 +74,9 @@
   "viewAll": "すべて見る",
   "wardrobePrivate": "あなたのワードローブは完全にプライベートです。共有・販売されることはありません",
   "you": "あなた",
-  "youreOffline": "オフラインです"
+  "youreOffline": "オフラインです",
+  "wornDate": {
+    "future": "今日以前の日付を選んでください。",
+    "label": "着用日"
+  }
 }

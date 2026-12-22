@@ -20,7 +20,7 @@ export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
   const roleName = useRoleLabel();
   const roleLabel = (type: string) => {
     const role = ITEM_ROLE[type];
-    return role ? roleName(role) : type;
+    return role ? roleName(role) : typeLabel(type);
   };
   if (items.length === 0) {
     return (
@@ -55,7 +55,7 @@ export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
                   alt={item.name || typeLabel(item.type)}
                   width={96}
                   height={96}
-                  className="object-cover w-full h-full"
+                  className="object-contain w-full h-full"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">

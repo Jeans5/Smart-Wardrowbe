@@ -7,6 +7,7 @@
     "channelDisabled": "Kanaal uitgeschakeld",
     "channelEnabled": "Kanaal ingeschakeld",
     "channelType": "Soort kanaal",
+    "deleteChannel": "Kanaal verwijderen",
     "deleteConfirm": {
       "description": "Dit verwijdert dit meldingskanaal en stopt alle meldingen die erlangs verstuurd worden.",
       "title": "Meldingskanaal verwijderen?"
@@ -69,11 +70,13 @@
   "schedule": {
     "addFailed": "Planning toevoegen mislukt",
     "addSchedule": "Planning toevoegen",
+    "aiOff": "De ingebouwde AI die deze outfits kiest, staat uit op deze server. Deze planningen versturen dus niets tot ze weer aanstaat.",
     "dayLabel": "Dag",
     "deleteConfirm": {
       "description": "Dit verwijdert deze verzendplanning.",
       "title": "Planning verwijderen?"
     },
+    "deleteSchedule": "Planning verwijderen",
     "description": "Stel in wanneer je elke dag outfitvoorstellen wilt ontvangen",
     "dialogDescription": "Stel in wanneer je outfitvoorstellen wilt ontvangen.",
     "noSchedules": "Geen planningen ingesteld",

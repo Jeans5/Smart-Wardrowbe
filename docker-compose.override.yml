@@ -9,6 +9,12 @@ x-local-backend: &local-backend
   build:
     context: ./backend
     dockerfile: Dockerfile
+  # Product photos (BG_REMOVAL_PROVIDER=gemini in .env). The key falls back to AI_API_KEY.
+  environment:
+    PRODUCT_PHOTO_MODEL: ${PRODUCT_PHOTO_MODEL:-}
+    PRODUCT_PHOTO_API_KEY: ${PRODUCT_PHOTO_API_KEY:-}
+    PRODUCT_PHOTO_IMAGE_SIZE: ${PRODUCT_PHOTO_IMAGE_SIZE:-}
+    PRODUCT_PHOTO_AUTO: ${PRODUCT_PHOTO_AUTO:-true}
 
 services:
   backend:
@@ -27,5 +33,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     environment:
-      # One-tap profile picker on the login page (see HOUSEHOLD_PROFILES in .env.example).
+      # One-tap profile picker on the login page: names separated by commas, each optionally
+      # followed by :email. Needs DEBUG=true (passwordless sign-in), so home network only.
       HOUSEHOLD_PROFILES: ${HOUSEHOLD_PROFILES:-}
+      # With gemini the background button is worded as making a product photo.
+      BG_REMOVAL_PROVIDER: ${BG_REMOVAL_PROVIDER:-rembg}

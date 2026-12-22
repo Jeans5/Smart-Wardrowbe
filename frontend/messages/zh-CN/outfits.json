@@ -14,8 +14,10 @@
     "legendOnDemand": "按需",
     "legendScheduled": "已计划",
     "monthlyCount": "本月 {count, plural, one {# 套穿搭} other {# 套穿搭}}",
+    "nextMonth": "下个月",
     "noOutfitsOnDay": "这天没有穿搭",
     "outfitCount": "{count, plural, one {# 套穿搭} other {# 套穿搭}}",
+    "previousMonth": "上个月",
     "weekDays": {
       "fri": "五",
       "mon": "一",
@@ -38,6 +40,7 @@
     "pairing": "搭配",
     "replacement": "替换",
     "studio": "工作室",
+    "wearSummary": "{count, plural, =0 {尚未穿过} other {穿过 # 次，最近一次 {date}}}",
     "woreInsteadFallback": "{occasion}(改穿)",
     "worn": "已穿着"
   },
@@ -66,7 +69,10 @@
     "undated": "未设日期",
     "wearToday": "今天穿",
     "wearTodayError": "记录今天穿着失败",
-    "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}"
+    "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}",
+    "wornOnAnotherDay": "在其他日期穿过",
+    "logWear": "记录穿着",
+    "wearLogged": "已记录穿着"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",
@@ -81,7 +87,8 @@
     "required": "必填",
     "occasion": "场合",
     "pickOccasion": "保存前请选择一个场合。",
-    "skippedItem": "已跳过 {name}：{reason}",
+    "season": "季节",
+    "skippedItem": "已跳过 {name}：该位置已有 {other}",
     "warnings": {
       "multipleBottoms": "选择了多件下装。",
       "noBottoms": "未选择下装。",
@@ -93,6 +100,7 @@
     "ai": "还没有 AI 建议。",
     "all": "还没有穿搭。创建您的第一个造型吧！",
     "myLooks": "还没有造型册模板。",
+    "notWorn": "没有未穿过的造型。",
     "pairings": "还没有搭配。",
     "replacements": "还没有替换穿搭。",
     "worn": "还没有穿着记录。"
@@ -100,9 +108,12 @@
   "filters": {
     "ai": "AI",
     "all": "全部",
+    "anySeason": "任意季节",
     "lookbook": "造型册",
+    "notWorn": "未穿过",
     "pairings": "搭配",
     "replacements": "替换",
+    "season": "季节",
     "worn": "已穿着"
   },
   "itemPicker": {
@@ -165,6 +176,12 @@
   },
   "newOutfit": "新建穿搭",
   "search": "搜索造型册...",
+  "sort": {
+    "label": "排序衣橱搭配",
+    "leastWorn": "穿得最少",
+    "newest": "最新优先",
+    "wornLongestAgo": "最久未穿"
+  },
   "subtitle": "您的造型、穿着记录和 AI 建议",
   "title": "穿搭",
   "totalCount": "共{count}组",

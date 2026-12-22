@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "別のアカウントを使う",
+    "signInAs": "{name}としてサインイン",
+    "title": "誰が着替えますか？",
+    "switchProfile": "プロフィールを切り替え"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "商品写真を作成"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "商品写真の作成に失敗しました。写真は変更されていません。",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "このサーバーでは商品写真が設定されていません。",
+      "SOURCE_BUSY": "この写真は回転中、または商品写真の作成中です。完了してからもう一度お試しください。"
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "商品写真の作成に失敗しました",
+        "removeBackgroundQueued": "商品写真の順番待ち",
+        "removingBackground": "商品写真を作成中...",
+        "removingBackgroundElapsed": "商品写真を作成中… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, other {#点にはすでに商品写真があります}}",
+        "removeBackgroundConfirmDescription": "選択した{count, plural, other {#点}}のアイテムを、AIがアイロンのかかった白背景の商品写真として描き直します。Geminiでは1枚あたり数セントかかります。元の写真は保存され、後からアイテムごとに戻せます。",
+        "removeBackgroundConfirmTitle": "{count, plural, other {#点}}の商品写真を作成しますか？",
+        "removeBackgroundError": "商品写真をキューに追加できませんでした",
+        "removeBackgroundQueued": "{count, plural, other {#点を商品写真のキューに追加しました}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "商品写真を作成できませんでした"
+        },
+        "titles": {
+          "removeBackground": "商品写真を作成",
+          "undoBackgroundRemoval": "元の写真に戻す"
+        }
+      }
+    }
+  }
+}

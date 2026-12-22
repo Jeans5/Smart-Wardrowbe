@@ -11,11 +11,10 @@
     "clearSelection": "선택 해제",
     "noneSelected": "선택 없음",
     "reanalyze": "재분석",
-    "removeBackground": "Remove background",
-    "rotateCcw": "Rotate left",
-    "rotateCw": "Rotate right",
-    "selectAllMatching": "일치하는 {count}개 전체 선택",
-    "makeProductPhoto": "Make product photo"
+    "removeBackground": "배경 제거",
+    "rotateCcw": "왼쪽 회전",
+    "rotateCw": "오른쪽 회전",
+    "selectAllMatching": "일치하는 {count}개 전체 선택"
   },
   "cancel": "취소",
   "change": "변경",
@@ -75,5 +74,9 @@
   "viewAll": "전체 보기",
   "wardrobePrivate": "옷장 정보는 비공개이며 공유되거나 판매되지 않아요",
   "you": "나",
-  "youreOffline": "오프라인 상태예요"
+  "youreOffline": "오프라인 상태예요",
+  "wornDate": {
+    "future": "오늘 또는 이전 날짜를 선택하세요.",
+    "label": "착용 날짜"
+  }
 }

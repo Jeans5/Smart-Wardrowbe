@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "Usa un altro account",
+    "signInAs": "Accedi come {name}",
+    "title": "Chi si veste?",
+    "switchProfile": "Cambia profilo"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "Crea foto prodotto"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "La foto prodotto non è riuscita. La foto è rimasta invariata.",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "Le foto prodotto non sono configurate su questo server.",
+      "SOURCE_BUSY": "Questa foto è ancora in fase di rotazione o di trasformazione in foto prodotto. Riprova al termine."
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "Foto prodotto non riuscita",
+        "removeBackgroundQueued": "In coda per una foto prodotto",
+        "removingBackground": "Creazione della foto prodotto...",
+        "removingBackgroundElapsed": "Creazione della foto prodotto… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, one {# capo ha già una foto prodotto} other {# capi hanno già una foto prodotto}}",
+        "removeBackgroundConfirmDescription": "L'IA ridisegna {count, plural, one {# capo selezionato} other {# capi selezionati}} come foto prodotto stirata su sfondo bianco. Con Gemini costa pochi centesimi per foto. La foto originale viene conservata e può essere ripristinata in seguito per ogni capo.",
+        "removeBackgroundConfirmTitle": "Creare foto prodotto di {count, plural, one {# capo} other {# capi}}?",
+        "removeBackgroundError": "Impossibile mettere in coda le foto prodotto",
+        "removeBackgroundQueued": "{count, plural, one {# capo in coda per una foto prodotto} other {# capi in coda per una foto prodotto}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "Impossibile creare la foto prodotto"
+        },
+        "titles": {
+          "removeBackground": "Crea foto prodotto",
+          "undoBackgroundRemoval": "Torna alla foto originale"
+        }
+      }
+    }
+  }
+}

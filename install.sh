@@ -106,7 +106,7 @@ else
     # The free tier is rate limited, so analyse one photo at a time.
     set_env AI_TAGGING_CONCURRENCY 1
   else
-    echo "Geen Gemini-key: zet hem later in .env (AI_* lijnen, zie 'Option 5') en run dit script opnieuw."
+    echo "Geen Gemini-key: verwijder later .env en run dit script opnieuw met je key."
   fi
 
   say ".env aangemaakt voor $app_url"
@@ -118,7 +118,8 @@ docker compose up -d --build
 
 say "Database klaarzetten..."
 for attempt in $(seq 1 30); do
-  if docker compose exec -T backend alembic upgrade head; then
+  if docker compose exec -T backend alembic upgrade head \
+    && docker compose exec -T backend alembic -c custom_alembic.ini upgrade head; then
     break
   fi
   if [ "$attempt" -eq 30 ]; then

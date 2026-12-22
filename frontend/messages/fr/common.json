@@ -11,11 +11,10 @@
     "clearSelection": "Effacer la sélection",
     "noneSelected": "Aucun sélectionné",
     "reanalyze": "Ré-analyser",
-    "removeBackground": "Remove background",
-    "rotateCcw": "Rotate left",
-    "rotateCw": "Rotate right",
-    "selectAllMatching": "Sélectionner les {count} correspondants",
-    "makeProductPhoto": "Make product photo"
+    "removeBackground": "Supprimer l’arrière-plan",
+    "rotateCcw": "Pivoter à gauche",
+    "rotateCw": "Pivoter à droite",
+    "selectAllMatching": "Sélectionner les {count} correspondants"
   },
   "cancel": "Annuler",
   "change": "Modifier",
@@ -75,5 +74,9 @@
   "viewAll": "Tout voir",
   "wardrobePrivate": "Votre garde-robe est privée — jamais partagée ni vendue",
   "you": "Vous",
-  "youreOffline": "Vous êtes hors ligne"
+  "youreOffline": "Vous êtes hors ligne",
+  "wornDate": {
+    "future": "Choisissez aujourd'hui ou une date antérieure.",
+    "label": "Date de port"
+  }
 }

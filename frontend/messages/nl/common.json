@@ -14,8 +14,7 @@
     "removeBackground": "Achtergrond verwijderen",
     "rotateCcw": "Links draaien",
     "rotateCw": "Rechts draaien",
-    "selectAllMatching": "Alle {count} resultaten selecteren",
-    "makeProductPhoto": "Productfoto maken"
+    "selectAllMatching": "Alle {count} resultaten selecteren"
   },
   "cancel": "Annuleren",
   "change": "Wijzigen",
@@ -75,5 +74,9 @@
   "viewAll": "Alles bekijken",
   "wardrobePrivate": "Je kleerkast is privé — nooit gedeeld of verkocht",
   "you": "Jij",
-  "youreOffline": "Je bent offline"
+  "youreOffline": "Je bent offline",
+  "wornDate": {
+    "future": "Kies vandaag of een eerdere datum.",
+    "label": "Datum gedragen"
+  }
 }

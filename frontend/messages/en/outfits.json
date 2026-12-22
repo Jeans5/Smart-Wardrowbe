@@ -14,8 +14,10 @@
     "legendOnDemand": "On-demand",
     "legendScheduled": "Scheduled",
     "monthlyCount": "{count, plural, one {# outfit} other {# outfits}} this month",
+    "nextMonth": "Next month",
     "noOutfitsOnDay": "No outfits on this day",
     "outfitCount": "{count, plural, one {# outfit} other {# outfits}}",
+    "previousMonth": "Previous month",
     "weekDays": {
       "fri": "Fr",
       "mon": "Mo",
@@ -38,6 +40,7 @@
     "pairing": "Pairing",
     "replacement": "Replacement",
     "studio": "Studio",
+    "wearSummary": "{count, plural, =0 {Not worn yet} one {Worn once, last {date}} other {Worn # times, last {date}}}",
     "woreInsteadFallback": "{occasion} (wore instead)",
     "worn": "Worn"
   },
@@ -66,7 +69,10 @@
     "undated": "Undated",
     "wearToday": "Wear today",
     "wearTodayError": "Failed to wear today",
-    "wornCount": "Worn {count, plural, one {# time} other {# times}}"
+    "wornCount": "Worn {count, plural, one {# time} other {# times}}",
+    "wornOnAnotherDay": "Worn on another day",
+    "logWear": "Log wear",
+    "wearLogged": "Wear logged"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",
@@ -81,7 +87,8 @@
     "required": "required",
     "occasion": "Occasion",
     "pickOccasion": "Pick an occasion before saving.",
-    "skippedItem": "Skipped {name}: {reason}",
+    "season": "Season",
+    "skippedItem": "Skipped {name}: that spot is already taken by {other}",
     "warnings": {
       "multipleBottoms": "Multiple bottoms selected.",
       "noBottoms": "No bottoms selected.",
@@ -93,6 +100,7 @@
     "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",
     "myLooks": "No lookbook templates yet.",
+    "notWorn": "No unworn lookbook looks.",
     "pairings": "No pairings yet.",
     "replacements": "No replacement outfits yet.",
     "worn": "No worn outfits yet."
@@ -100,9 +108,12 @@
   "filters": {
     "ai": "AI",
     "all": "All",
+    "anySeason": "Any season",
     "lookbook": "Lookbook",
+    "notWorn": "Not worn yet",
     "pairings": "Pairings",
     "replacements": "Replacements",
+    "season": "Season",
     "worn": "Worn"
   },
   "itemPicker": {
@@ -165,6 +176,12 @@
   },
   "newOutfit": "New Outfit",
   "search": "Search lookbook...",
+  "sort": {
+    "label": "Sort lookbook",
+    "leastWorn": "Least worn",
+    "newest": "Newest first",
+    "wornLongestAgo": "Worn longest ago"
+  },
   "subtitle": "Your looks, worn outfits, and AI suggestions",
   "title": "Outfits",
   "totalCount": "{count} total",

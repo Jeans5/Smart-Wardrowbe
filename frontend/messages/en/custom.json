@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "Use another account",
+    "signInAs": "Sign in as {name}",
+    "title": "Who's getting dressed?",
+    "switchProfile": "Switch profile"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "Make product photo"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "Making the product photo failed. The photo is unchanged.",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "Product photos are not set up on this server.",
+      "SOURCE_BUSY": "This photo is still being rotated or turned into a product photo. Try again when that finishes."
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "Product photo failed",
+        "removeBackgroundQueued": "Queued for product photo",
+        "removingBackground": "Making product photo...",
+        "removingBackgroundElapsed": "Making product photo… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, one {# item already has a product photo} other {# items already have a product photo}}",
+        "removeBackgroundConfirmDescription": "AI redraws {count, plural, one {# selected item} other {# selected items}} as a pressed product photo on a white background. With Gemini this costs a few cents per photo. The original photo is kept and can be restored per item afterward.",
+        "removeBackgroundConfirmTitle": "Make product photos of {count, plural, one {# item} other {# items}}?",
+        "removeBackgroundError": "Failed to queue product photos",
+        "removeBackgroundQueued": "{count, plural, one {Queued # item for a product photo} other {Queued # items for a product photo}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "Failed to make product photo"
+        },
+        "titles": {
+          "removeBackground": "Make product photo",
+          "undoBackgroundRemoval": "Back to the original photo"
+        }
+      }
+    }
+  }
+}

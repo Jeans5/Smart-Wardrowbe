@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, ArrowUpDown, SlidersHorizontal, X } from 'lucide-react';
+import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,12 +24,15 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { AddItemDialog } from '@/components/add-item-dialog';
+import { ExportDialog } from '@/components/export-dialog';
+import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
-import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
-import { isProductPhotoMode, useFeatures } from '@/lib/hooks/use-features';
+import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -67,7 +70,7 @@ function ItemCard({
   onDismissError,
   errorDismissed,
   userTimezone,
-  productPhoto = false,
+  neverSuggested,
 }: {
   item: Item;
   selected: boolean;
@@ -79,7 +82,7 @@ function ItemCard({
   onDismissError?: (id: string) => void;
   errorDismissed?: boolean;
   userTimezone: string;
-  productPhoto?: boolean;
+  neverSuggested?: boolean;
 }) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe');
@@ -107,17 +110,17 @@ function ItemCard({
       }`}
       onClick={onClick}
     >
-      <div className="relative aspect-square bg-muted">
+      <div className="relative aspect-square bg-white">
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}
             alt={item.name || typeLabel(item.type)}
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm">
             {typeLabel(item.type)}
           </div>
         )}
@@ -139,6 +142,13 @@ function ItemCard({
             <Heart className="h-4 w-4 fill-red-500 text-red-500" />
           </div>
         )}
+        {neverSuggested && (
+          <div className="absolute bottom-2 left-2 z-10">
+            <div className="bg-background/80 text-muted-foreground backdrop-blur-sm rounded-full p-1" title={t('neverSuggested')}>
+              <EyeOff className="h-3.5 w-3.5" />
+            </div>
+          </div>
+        )}
         {item.needs_wash && (
           <div className="absolute bottom-2 right-2 z-10">
             <div className="bg-amber-500/90 text-white rounded-full p-1" title={t('needsWash')}>
@@ -153,13 +163,6 @@ function ItemCard({
               {(() => {
                 const label = tagProcessingLabel(item);
                 if (label === 'removing_background') {
-                  if (productPhoto) {
-                    return item.ai_started_at
-                      ? t('ai.makingProductPhotoElapsed', {
-                          elapsed: formatAnalyzingElapsed(item.ai_started_at),
-                        })
-                      : t('ai.productPhotoQueued');
-                  }
                   return item.ai_started_at
                     ? t('ai.removingBackgroundElapsed', {
                         elapsed: formatAnalyzingElapsed(item.ai_started_at),
@@ -195,18 +198,17 @@ function ItemCard({
             <AlertCircle className="h-6 w-6 text-red-400" />
             <span className="text-white text-xs font-medium text-center">
               {isBackgroundRemovalKind
-                ? t(productPhoto ? 'ai.productPhotoFailed' : 'ai.backgroundRemovalFailed')
+                ? t('ai.backgroundRemovalFailed')
                 : isRotateKind
                   ? t('ai.rotateFailed')
                   : t('ai.analysisFailed')}
             </span>
-            {!isImageOpKind && item.ai_error && (
-              <span
+            {!isImageOpKind && (
+              <AnalysisFailureReason
+                code={item.ai_error_code}
+                params={item.ai_error_params}
                 className="text-white/70 text-[10px] text-center line-clamp-2 px-1"
-                title={item.ai_error}
-              >
-                {item.ai_error}
-              </span>
+              />
             )}
             <div className="flex gap-1.5">
               {(() => {
@@ -241,6 +243,7 @@ function ItemCard({
                   variant="secondary"
                   className="h-7 w-7 p-0"
                   title={t('ai.dismiss')}
+                  aria-label={t('ai.dismiss')}
                   onClick={(e) => {
                     e.stopPropagation();
                     onDismissError(item.id);
@@ -336,10 +339,13 @@ export default function WardrobePage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const userTimezone = useUserTimezone();
+  const { data: preferences } = usePreferences();
+  const neverSuggestedIds = new Set(preferences?.excluded_item_ids ?? []);
   const t = useTranslations('wardrobe');
   const tc = useTranslations('common');
   const clothingTypes = useClothingTypes();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [queuePanelOpen, setQueuePanelOpen] = useState(false);
   const [selection, setSelection] = useState<BulkSelection>({
     mode: 'none',
@@ -444,9 +450,9 @@ export default function WardrobePage() {
   const bulkRotate = useBulkRotateItems();
   const bulkRemoveBackground = useBulkRemoveBackgroundItems();
   const removeBackground = useRemoveBackground();
-  const { data: features } = useFeatures();
-  const productPhoto = isProductPhotoMode(features);
+  const aiUiEnabled = useAiUiEnabled();
 
+  usePhotoJobRefresh(data?.items);
   const items = data?.items || [];
   const total = data?.total || 0;
 
@@ -488,15 +494,6 @@ export default function WardrobePage() {
   };
 
   const handleRetryBackgroundRemoval = (itemId: string) => {
-    if (productPhoto) {
-      // A redraw takes tens of seconds, so it goes through the queue: the card then
-      // shows its progress instead of sitting on the error until the request returns.
-      bulkRemoveBackground.mutate(
-        { item_ids: [itemId] },
-        { onError: () => toast.error(t('bulkActions.productPhotoError')) }
-      );
-      return;
-    }
     removeBackground.mutate({ id: itemId });
   };
 
@@ -650,33 +647,20 @@ export default function WardrobePage() {
     try {
       const result = await bulkRemoveBackground.mutateAsync(params);
       if (result.queued > 0) {
-        toast.success(
-          t(productPhoto ? 'bulkActions.productPhotoQueued' : 'bulkActions.removeBackgroundQueued', {
-            count: result.queued,
-          })
-        );
+        toast.success(t('bulkActions.removeBackgroundQueued', { count: result.queued }));
       }
       if (result.skipped > 0) {
         toast.info(t('bulkActions.removeBackgroundSkipped', { count: result.skipped }));
       }
       if (result.already_done > 0) {
-        toast.info(
-          t(
-            productPhoto
-              ? 'bulkActions.productPhotoAlreadyDone'
-              : 'bulkActions.removeBackgroundAlreadyDone',
-            { count: result.already_done }
-          )
-        );
+        toast.info(t('bulkActions.removeBackgroundAlreadyDone', { count: result.already_done }));
       }
       if (result.failed > 0) {
         toast.error(t('bulkActions.removeBackgroundPartialFailed', { count: result.failed }));
       }
       handleClearSelection();
     } catch {
-      toast.error(
-        t(productPhoto ? 'bulkActions.productPhotoError' : 'bulkActions.removeBackgroundError')
-      );
+      toast.error(t('bulkActions.removeBackgroundError'));
     }
   };
 
@@ -690,9 +674,23 @@ export default function WardrobePage() {
         <div className="min-w-0">
           <div className="flex items-center justify-between sm:justify-start gap-3">
             <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-            <Button onClick={() => setAddDialogOpen(true)} className="sm:hidden" size="sm">
-              <Plus className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-1.5 sm:hidden">
+              <Button
+                onClick={() => setExportDialogOpen(true)}
+                variant="outline"
+                size="sm"
+                aria-label={t('actions.export')}
+              >
+                <Download className="h-4 w-4" />
+              </Button>
+              <Button
+                onClick={() => setAddDialogOpen(true)}
+                size="sm"
+                aria-label={t('actions.addItem')}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">
             {t('itemCount', { count: total })}
@@ -715,14 +713,16 @@ export default function WardrobePage() {
                   {t('ai.queuedCount', { count: queuedCount })}
                 </Badge>
               )}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-6 px-2 text-xs"
-                onClick={() => setQueuePanelOpen(true)}
-              >
-                {t('ai.queue.open')}
-              </Button>
+              {aiUiEnabled && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => setQueuePanelOpen(true)}
+                >
+                  {t('ai.queue.open')}
+                </Button>
+              )}
               {(queuedCount > 0 || analyzingCount > 0) && (
                 <Button
                   size="sm"
@@ -743,10 +743,16 @@ export default function WardrobePage() {
             </div>
           )}
         </div>
-        <Button onClick={() => setAddDialogOpen(true)} className="hidden sm:flex">
-          <Plus className="mr-2 h-4 w-4" />
-          {t('actions.addItem')}
-        </Button>
+        <div className="hidden sm:flex items-center gap-2">
+          <Button variant="outline" onClick={() => setExportDialogOpen(true)}>
+            <Download className="mr-2 h-4 w-4" />
+            {t('actions.export')}
+          </Button>
+          <Button onClick={() => setAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t('actions.addItem')}
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -789,6 +795,8 @@ export default function WardrobePage() {
               size="icon"
               className="shrink-0 relative"
               onClick={() => setShowFilters((v) => !v)}
+              aria-label={t('filtersToggle', { count: activeFilterCount })}
+              aria-expanded={showFilters}
             >
               <SlidersHorizontal className="h-4 w-4" />
               {activeFilterCount > 0 && (
@@ -943,14 +951,14 @@ export default function WardrobePage() {
                 item={item}
                 selected={isSelected}
                 onSelect={handleSelect}
-                onRetry={handleRetry}
+                onRetry={aiUiEnabled ? handleRetry : undefined}
                 onRetryBackgroundRemoval={handleRetryBackgroundRemoval}
                 onCancelAnalysis={handleCancelAnalysis}
                 onClick={() => setDetailItemId(item.id)}
                 onDismissError={handleDismissError}
                 errorDismissed={dismissedErrors.has(`${item.id}:${item.updated_at}`)}
                 userTimezone={userTimezone}
-                productPhoto={productPhoto}
+                neverSuggested={neverSuggestedIds.has(item.id)}
               />
             );
           })}
@@ -965,26 +973,40 @@ export default function WardrobePage() {
         onSelectAllMatching={handleSelectAllMatching}
         onClear={handleClearSelection}
         onDelete={handleBulkDelete}
-        onReanalyze={handleBulkReanalyze}
+        onReanalyze={aiUiEnabled ? handleBulkReanalyze : undefined}
         onRotate={handleBulkRotate}
         onRemoveBackground={handleBulkRemoveBackground}
+        onExport={() => setExportDialogOpen(true)}
         isDeleting={bulkDelete.isPending}
         isReanalyzing={bulkReanalyze.isPending}
         isRotating={bulkRotate.isPending}
         isRemovingBackground={bulkRemoveBackground.isPending}
-        productPhoto={productPhoto}
         variant="items"
         pagination={{ page, pageSize, onPageChange: handlePageChange }}
       />
 
-      <AddItemDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
-      <AnalysisQueuePanel
-        open={queuePanelOpen}
-        onOpenChange={setQueuePanelOpen}
-        progress={taggingProgress}
-        onRetry={handleRetry}
-        retryPending={reanalyze.isPending}
+      <ExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        viewFilters={listFilters}
+        totalCount={total}
+        selection={selection.mode === 'none' ? null : getBulkParams()}
+        selectedCount={
+          selection.mode === 'all'
+            ? Math.max(0, total - selection.excludedIds.size)
+            : selection.selectedIds.size
+        }
       />
+      <AddItemDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
+      {aiUiEnabled && (
+        <AnalysisQueuePanel
+          open={queuePanelOpen}
+          onOpenChange={setQueuePanelOpen}
+          progress={taggingProgress}
+          onRetry={handleRetry}
+          retryPending={reanalyze.isPending}
+        />
+      )}
       <ItemDetailDialog
         item={detailItem}
         open={!!detailItemId}

@@ -14,8 +14,10 @@
     "legendOnDemand": "Su richiesta",
     "legendScheduled": "Programmato",
     "monthlyCount": "{count, plural, one {# outfit} other {# outfit}} questo mese",
+    "nextMonth": "Mese successivo",
     "noOutfitsOnDay": "Nessun outfit in questo giorno",
     "outfitCount": "{count, plural, one {# outfit} other {# outfit}}",
+    "previousMonth": "Mese precedente",
     "weekDays": {
       "fri": "Ve",
       "mon": "Lu",
@@ -38,6 +40,7 @@
     "pairing": "Abbinamento",
     "replacement": "Sostituzione",
     "studio": "Studio",
+    "wearSummary": "{count, plural, =0 {Mai indossato} one {Indossato una volta, l'ultima il {date}} other {Indossato # volte, l'ultima il {date}}}",
     "woreInsteadFallback": "{occasion} (indossato al posto)",
     "worn": "Indossati"
   },
@@ -66,7 +69,10 @@
     "undated": "Non datato",
     "wearToday": "Indossa oggi",
     "wearTodayError": "Impossibile segnare come indossato oggi",
-    "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}"
+    "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}",
+    "wornOnAnotherDay": "Indossato un altro giorno",
+    "logWear": "Registra utilizzo",
+    "wearLogged": "Utilizzo registrato"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",
@@ -81,7 +87,8 @@
     "required": "obbligatorio",
     "occasion": "Occasione",
     "pickOccasion": "Scegli un'occasione prima di salvare.",
-    "skippedItem": "{name} saltato: {reason}",
+    "season": "Stagione",
+    "skippedItem": "Impossibile aggiungere {name}: il posto è già occupato da {other}",
     "warnings": {
       "multipleBottoms": "Più bassi selezionati.",
       "noBottoms": "Nessun basso selezionato.",
@@ -93,6 +100,7 @@
     "ai": "Nessun suggerimento IA ancora.",
     "all": "Nessun outfit ancora. Crea il tuo primo look!",
     "myLooks": "Nessun modello lookbook ancora.",
+    "notWorn": "Nessun look del lookbook mai indossato.",
     "pairings": "Nessun abbinamento ancora.",
     "replacements": "Nessun outfit di sostituzione ancora.",
     "worn": "Nessun outfit indossato ancora."
@@ -100,9 +108,12 @@
   "filters": {
     "ai": "IA",
     "all": "Tutti",
+    "anySeason": "Qualsiasi stagione",
     "lookbook": "Lookbook",
+    "notWorn": "Mai indossati",
     "pairings": "Abbinamenti",
     "replacements": "Sostituzioni",
+    "season": "Stagione",
     "worn": "Indossati"
   },
   "itemPicker": {
@@ -165,6 +176,12 @@
   },
   "newOutfit": "Nuovo outfit",
   "search": "Cerca nel lookbook...",
+  "sort": {
+    "label": "Ordina il lookbook",
+    "leastWorn": "Meno indossati",
+    "newest": "Più recenti prima",
+    "wornLongestAgo": "Indossati meno di recente"
+  },
   "subtitle": "I tuoi look, outfit indossati e suggerimenti IA",
   "title": "Outfit",
   "totalCount": "{count} totali",

@@ -16,22 +16,24 @@ from app.models.outfit import (
     OutfitStatus,
 )
 from app.models.user import User
+from app.services.item_scorer import season_for_user
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
-from app.utils.timezone import get_user_today
+from app.utils.errors import Coded, CodedValueError
+from app.utils.timezone import get_user_today, resolve_worn_date
 
 
-class ItemOwnershipError(Exception):
-    pass
+class ItemOwnershipError(Coded, Exception):
+    code = "OUTFIT_ITEM_OWNERSHIP"
 
 
-class OutfitWornImmutableError(Exception):
-    pass
+class OutfitWornImmutableError(Coded, Exception):
+    code = "OUTFIT_WORN_IMMUTABLE"
 
 
-class OutfitNotTemplateError(Exception):
-    pass
+class OutfitNotTemplateError(Coded, Exception):
+    code = "OUTFIT_NOT_TEMPLATE"
 
 
 async def load_full_outfit(db: AsyncSession, outfit_id: UUID) -> Outfit:
@@ -52,7 +54,7 @@ async def validate_item_ownership(
     db: AsyncSession, user_id: UUID, item_ids: list[UUID]
 ) -> list[ClothingItem]:
     if not item_ids:
-        raise ValueError("items required")
+        raise CodedValueError("items required", code="ITEMS_REQUIRED")
 
     result = await db.execute(
         select(ClothingItem).where(
@@ -106,7 +108,7 @@ class StudioService:
         scheduled_for: date | None,
         mark_worn: bool,
         source_item_id: UUID | None,
-        season: str | None = None,
+        seasons: list[str] | None = None,
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
@@ -114,9 +116,8 @@ class StudioService:
         items = await validate_item_ownership(self.db, user.id, item_ids)
         ordered = self._order_items_canonically(items)
 
-        # Marking an undated outfit worn means it was worn today, as wear_today assumes.
-        if mark_worn and scheduled_for is None:
-            scheduled_for = get_user_today(user)
+        if mark_worn:
+            scheduled_for = resolve_worn_date(user, scheduled_for)
         effective_worn = scheduled_for if mark_worn else None
 
         outfit = Outfit(
@@ -127,7 +128,7 @@ class StudioService:
             status=OutfitStatus.pending,
             name=name,
             source_item_id=source_item_id,
-            season=season,
+            seasons=seasons or [],
             formality=formality,
             palette=palette,
             notes=notes,
@@ -190,11 +191,14 @@ class StudioService:
         ordered = self._order_items_canonically(items)
 
         effective_date = scheduled_for or original.scheduled_for
+        if effective_date is not None:
+            effective_date = resolve_worn_date(user, effective_date)
 
         replacement = Outfit(
             user_id=user.id,
             occasion=original.occasion,
             scheduled_for=effective_date,
+            seasons=[season_for_user(user, effective_date or get_user_today(user))],
             source=OutfitSource.manual,
             status=OutfitStatus.pending,
             replaces_outfit_id=original.id,
@@ -273,6 +277,7 @@ class StudioService:
             cloned_from_outfit_id=source.id,
             source_item_id=source.source_item_id,
             name=name,
+            seasons=list(source.seasons),
         )
         self.db.add(clone)
         await self.db.flush()
@@ -308,7 +313,7 @@ class StudioService:
         if template.scheduled_for is not None:
             raise OutfitNotTemplateError("wear_today requires a lookbook template")
 
-        target_date = scheduled_for if scheduled_for is not None else get_user_today(user)
+        target_date = resolve_worn_date(user, scheduled_for)
 
         wear = Outfit(
             user_id=user.id,
@@ -319,6 +324,7 @@ class StudioService:
             cloned_from_outfit_id=template.id,
             source_item_id=template.source_item_id,
             name=template.name,
+            seasons=list(template.seasons),
         )
         self.db.add(wear)
         await self.db.flush()
@@ -355,6 +361,7 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        seasons: list[str] | None = None,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -370,6 +377,10 @@ class StudioService:
 
         if name is not None:
             outfit.name = name
+
+        # Seasons describe the look, so a worn outfit may change them too.
+        if seasons is not None:
+            outfit.seasons = seasons
 
         if items is not None:
             if outfit.feedback is not None and outfit.feedback.worn_at is not None:

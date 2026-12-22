@@ -10,7 +10,6 @@ describe('queryKeys equal the literal keys they replaced', () => {
 
   it.each([
     ['authConfig', queryKeys.authConfig, ['auth-config']],
-    ['householdProfiles', queryKeys.householdProfiles, ['household-profiles']],
     ['authUser', queryKeys.authUser, ['auth-user']],
     ['userProfile', queryKeys.userProfile, ['user-profile']],
     ['features', queryKeys.features, ['features']],
@@ -58,11 +57,15 @@ describe('queryKeys equal the literal keys they replaced', () => {
       ['learning', 'item-pairs', 'i1', 5],
     ],
     ['pairings.all', queryKeys.pairings.all, ['pairings']],
-    ['pairings.list', queryKeys.pairings.list(20, 'ai'), ['pairings', 'list', 20, 'ai']],
     [
-      'pairings.list (no source)',
-      queryKeys.pairings.list(20, undefined),
-      ['pairings', 'list', 20, undefined],
+      'pairings.list',
+      queryKeys.pairings.list(20, { sourceType: 'ai' }),
+      ['pairings', 'list', 20, { sourceType: 'ai' }],
+    ],
+    [
+      'pairings.list (by item)',
+      queryKeys.pairings.list(20, { itemId: 'i1' }),
+      ['pairings', 'list', 20, { itemId: 'i1' }],
     ],
     ['pairings.forItem', queryKeys.pairings.forItem('i1'), ['pairings', 'item', 'i1']],
     [

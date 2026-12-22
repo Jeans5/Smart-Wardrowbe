@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "Utiliser un autre compte",
+    "signInAs": "Se connecter en tant que {name}",
+    "title": "Qui s'habille ?",
+    "switchProfile": "Changer de profil"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "Créer une photo produit"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "La photo produit a échoué. La photo est inchangée.",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "Les photos produit ne sont pas configurées sur ce serveur.",
+      "SOURCE_BUSY": "Cette photo est encore en cours de rotation ou de transformation en photo produit. Réessayez ensuite."
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "Échec de la photo produit",
+        "removeBackgroundQueued": "En attente d'une photo produit",
+        "removingBackground": "Création de la photo produit...",
+        "removingBackgroundElapsed": "Création de la photo produit… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, one {# article a déjà une photo produit} other {# articles ont déjà une photo produit}}",
+        "removeBackgroundConfirmDescription": "L'IA redessine {count, plural, one {# article sélectionné} other {# articles sélectionnés}} en photo produit repassée sur fond blanc. Avec Gemini, cela coûte quelques centimes par photo. La photo originale est conservée et peut être restaurée ensuite pour chaque article.",
+        "removeBackgroundConfirmTitle": "Créer des photos produit de {count, plural, one {# article} other {# articles}} ?",
+        "removeBackgroundError": "Impossible de mettre les photos produit en attente",
+        "removeBackgroundQueued": "{count, plural, one {# article en attente d'une photo produit} other {# articles en attente d'une photo produit}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "Impossible de créer la photo produit"
+        },
+        "titles": {
+          "removeBackground": "Créer une photo produit",
+          "undoBackgroundRemoval": "Revenir à la photo originale"
+        }
+      }
+    }
+  }
+}

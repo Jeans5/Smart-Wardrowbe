@@ -140,6 +140,8 @@ fi
 cd /app
 log "Updating the database schema"
 alembic upgrade head
+# Our own tables, with their own history (backend/app/custom/migrations).
+alembic -c custom_alembic.ini upgrade head
 
 log "Starting the API and workers"
 uvicorn app.main:app --host 127.0.0.1 --port 8000 &
@@ -157,6 +159,8 @@ done
 # --- Frontend -----------------------------------------------------------------------------------
 log "Starting the web interface on ${APP_URL}"
 cd /frontend
+# BG_REMOVAL_PROVIDER, exported above, reaches the frontend too: with gemini it words the
+# background button as making a product photo.
 # No NEXTAUTH_URL: sign-in follows the address the browser used, so the app works both on
 # the home network and over a VPN such as Tailscale.
 BACKEND_URL=http://127.0.0.1:8000 \

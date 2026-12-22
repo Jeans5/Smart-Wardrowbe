@@ -3,8 +3,16 @@ from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -27,13 +35,21 @@ from app.schemas.outfit import (
     MAX_AUTHORING_TEXT_LENGTH,
     Occasion,
     OutfitAttributeFields,
+    Season,
+    Seasons,
     stored_occasion_or_default,
 )
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
-from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.outfit_service import (
+    OutfitListFilters,
+    OutfitService,
+    OutfitSort,
+    parse_enum_csv,
+    worn_outfit_clause,
+)
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -48,10 +64,11 @@ from app.services.studio_service import (
 from app.services.suggestion_cache import clear_suggestions
 from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
+from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +85,21 @@ class WeatherOverrideRequest(BaseModel):
     condition: str = Field(default="unknown", description="Weather condition")
     precipitation_chance: int = Field(default=0, ge=0, le=100)
     humidity: int = Field(default=50, ge=0, le=100)
+
+    def to_weather(self) -> WeatherData:
+        return WeatherData(
+            temperature=self.temperature,
+            feels_like=self.temperature if self.feels_like is None else self.feels_like,
+            humidity=self.humidity,
+            precipitation_chance=self.precipitation_chance,
+            precipitation_mm=0,
+            wind_speed=0,
+            condition=self.condition,
+            condition_code=0,
+            is_day=True,
+            uv_index=0,
+            timestamp=datetime.utcnow(),
+        )
 
 
 def _default_occasion(user: User) -> str:
@@ -153,7 +185,8 @@ class OutfitResponse(BaseModel):
     source: str
     reasoning: str | None = None
     style_notes: str | None = None
-    season: str | None = None
+    seasons: list[str] = Field(default_factory=list)
+    season: str | None = Field(None, description="Deprecated: the first of seasons")
     formality: str | None = None
     palette: list[str] | None = None
     notes: str | None = None
@@ -165,6 +198,8 @@ class OutfitResponse(BaseModel):
     family_rating_average: float | None = None
     family_rating_count: int | None = None
     is_starter_suggestion: bool = False
+    wear_count: int | None = None
+    last_worn_at: date | None = None
     created_at: datetime
 
 
@@ -188,10 +223,14 @@ class BulkOutfitFilters(BaseModel):
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    not_worn: bool | None = None
     item_type: str | None = None
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
+    season: Season | None = None
 
     @field_validator("status", "source")
     @classmethod
@@ -257,6 +296,12 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+
+    @model_validator(mode="after")
+    def _worn_answers_agree(self) -> "FeedbackRequest":
+        if self.worn and self.actually_worn is False:
+            raise ValueError("worn and actually_worn=false contradict each other")
+        return self
 
 
 class FeedbackResponse(BaseModel):
@@ -401,6 +446,7 @@ def outfit_to_response(
         source=outfit.source.value,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
+        seasons=outfit.seasons,
         season=outfit.season,
         formality=outfit.formality,
         palette=outfit.palette,
@@ -424,22 +470,7 @@ async def suggest_outfit(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
     await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
-    weather_override = None
-    if request.weather_override:
-        w = request.weather_override
-        weather_override = WeatherData(
-            temperature=w.temperature,
-            feels_like=w.feels_like or w.temperature,
-            humidity=w.humidity,
-            precipitation_chance=w.precipitation_chance,
-            precipitation_mm=0,
-            wind_speed=0,
-            condition=w.condition,
-            condition_code=0,
-            is_day=True,
-            uv_index=0,
-            timestamp=datetime.utcnow(),
-        )
+    weather_override = request.weather_override.to_weather() if request.weather_override else None
 
     service = RecommendationService(db)
 
@@ -455,26 +486,18 @@ async def suggest_outfit(
             time_of_day=request.time_of_day,
         )
     except InsufficientWardrobeError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
     except AIDisabledError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Internal AI is disabled; outfit suggestions are deferred to an external agent.",
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "AI_SUGGESTIONS_DISABLED",
+            "Internal AI is disabled; outfit suggestions are deferred to an external agent.",
         ) from None
     except AIRecommendationError as e:
         logger.error(f"AI recommendation error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE") from e
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_INPUT") from e
 
     item_service = ItemService(db)
     total_items = await item_service.get_ready_item_count(current_user.id)
@@ -491,22 +514,7 @@ async def suggest_outfit_options(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> list[OutfitResponse]:
     await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
-    weather_override = None
-    if request.weather_override:
-        w = request.weather_override
-        weather_override = WeatherData(
-            temperature=w.temperature,
-            feels_like=w.feels_like or w.temperature,
-            humidity=w.humidity,
-            precipitation_chance=w.precipitation_chance,
-            precipitation_mm=0,
-            wind_speed=0,
-            condition=w.condition,
-            condition_code=0,
-            is_day=True,
-            uv_index=0,
-            timestamp=datetime.utcnow(),
-        )
+    weather_override = request.weather_override.to_weather() if request.weather_override else None
 
     service = RecommendationService(db)
 
@@ -523,26 +531,18 @@ async def suggest_outfit_options(
             count=3,
         )
     except InsufficientWardrobeError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
     except AIDisabledError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Internal AI is disabled; outfit suggestions are deferred to an external agent.",
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "AI_SUGGESTIONS_DISABLED",
+            "Internal AI is disabled; outfit suggestions are deferred to an external agent.",
         ) from None
     except AIRecommendationError as e:
         logger.error(f"AI recommendation error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE") from e
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from None
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_INPUT") from e
 
     item_service = ItemService(db)
     total_items = await item_service.get_ready_item_count(current_user.id)
@@ -589,18 +589,16 @@ async def create_external_suggestion(
             scheduled_for=request.scheduled_for,
             reasoning=request.reasoning,
             style_notes=request.style_notes,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
         )
     except ItemOwnershipError:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "error_code": "OUTFIT_ITEM_OWNERSHIP",
-                "message": "One or more items do not belong to you",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "OUTFIT_ITEM_OWNERSHIP",
+            "One or more items do not belong to you",
         ) from None
 
     await db.commit()
@@ -628,6 +626,9 @@ async def list_outfits(
     is_replacement: bool | None = Query(None),
     has_source_item: bool | None = Query(None),
     worn: bool | None = Query(None, description="true for outfits with a wear date"),
+    not_worn: bool | None = Query(
+        None, description="true for outfits never worn, counting wears made from a template"
+    ),
     item_type: str | None = Query(None),
     source_type: str | None = Query(
         None, description="Legacy alias for item_type used by /pairings"
@@ -638,6 +639,14 @@ async def list_outfits(
     ),
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
+    ),
+    item_id: UUID | None = Query(None, description="Outfits that contain this item"),
+    is_pairing: bool | None = Query(None, description="true for pairings only, false to omit them"),
+    season: Season | None = Query(
+        None, description="Outfits for this season, all-season ones included"
+    ),
+    sort_by: OutfitSort | None = Query(
+        None, description="Wear-based order; the default is newest first"
     ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
@@ -657,6 +666,8 @@ async def list_outfits(
         is_replacement=is_replacement,
         has_source_item=has_source_item,
         worn=worn,
+        not_worn=not_worn,
+        sort_by=sort_by,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,
@@ -664,13 +675,26 @@ async def list_outfits(
         if occasions
         else None,
         cloned_from_outfit_id=cloned_from_outfit_id,
+        item_id=item_id,
+        is_pairing=is_pairing,
+        season=season,
     )
 
     outfits, total = await service.list_with_filters(filters, pagination.page, pagination.page_size)
 
     wore_instead_map = await fetch_wore_instead_items_map(db, outfits, user_id=current_user.id)
 
-    outfit_responses = [outfit_to_response(o, wore_instead_map) for o in outfits]
+    wear_stats = await service.get_wear_stats(o.id for o in outfits)
+
+    outfit_responses = [
+        outfit_to_response(o, wore_instead_map).model_copy(
+            update={
+                "wear_count": wear_stats[o.id].count,
+                "last_worn_at": wear_stats[o.id].last_worn_at,
+            }
+        )
+        for o in outfits
+    ]
 
     return OutfitListResponse(
         outfits=outfit_responses,
@@ -713,9 +737,11 @@ async def bulk_delete_outfits(
     else:
         outfit_ids = request.outfit_ids or []
         if len(outfit_ids) > limit:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Maximum {limit} outfits per bulk action",
+            raise CodedHTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "BULK_ACTION_LIMIT_EXCEEDED",
+                f"Maximum {limit} outfits per bulk action",
+                {"limit": limit},
             )
 
     for outfit_id in outfit_ids:
@@ -769,14 +795,37 @@ async def get_outfit(
     outfit = result.scalar_one_or_none()
 
     if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
     )
+
+
+async def get_outfit_awaiting_response(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
+    query = (
+        select(Outfit, worn_outfit_clause())
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
+        .options(
+            selectinload(Outfit.items).selectinload(OutfitItem.item),
+            selectinload(Outfit.feedback),
+            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
+        )
+    )
+
+    row = (await db.execute(query)).one_or_none()
+
+    if not row:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, is_worn = row
+    if is_worn or outfit.source == OutfitSource.manual:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "OUTFIT_NOT_AWAITING_RESPONSE",
+            "Outfit is worn or made in the studio and cannot be accepted or dismissed",
+        )
+    return outfit
 
 
 @router.post("/{outfit_id}/accept", response_model=OutfitResponse)
@@ -785,29 +834,10 @@ async def accept_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
-    )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
-
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
@@ -820,29 +850,10 @@ async def reject_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
-    )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
-
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     await clear_suggestions(current_user.id, outfit.occasion)
 
@@ -877,10 +888,7 @@ async def delete_outfit(
     outfit = result.scalar_one_or_none()
 
     if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
     await db.delete(outfit)
     await db.commit()
@@ -894,21 +902,21 @@ async def submit_feedback(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> FeedbackResponse:
     query = (
-        select(Outfit)
+        select(Outfit, worn_outfit_clause())
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
+        .with_for_update(of=Outfit)
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
+    if not row:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, was_worn = row
+    awaiting_response = not was_worn and outfit.source != OutfitSource.manual
 
     if outfit.feedback:
         feedback = outfit.feedback
@@ -917,7 +925,7 @@ async def submit_feedback(
         outfit.feedback = feedback
         db.add(feedback)
 
-    if request.accepted is not None:
+    if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
         outfit.responded_at = datetime.utcnow()
@@ -930,6 +938,11 @@ async def submit_feedback(
         feedback.style_rating = request.style_rating
     if request.comment is not None:
         feedback.comment = request.comment
+    if request.actually_worn is False and feedback.worn_at:
+        await ItemService(db).undo_outfit_wears(current_user.id, outfit.id)
+        feedback.worn_at = None
+    if request.worn and feedback.actually_worn is False and request.actually_worn is None:
+        feedback.actually_worn = None
     if request.worn and not feedback.worn_at:
         user_today = get_user_today(current_user)
         feedback.worn_at = user_today
@@ -961,13 +974,13 @@ async def submit_feedback(
                     scheduled_for=None,
                 )
             except ItemOwnershipError:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail={
-                        "error_code": "OUTFIT_ITEM_OWNERSHIP",
-                        "message": "One or more items do not belong to you",
-                    },
+                raise CodedHTTPException(
+                    status.HTTP_403_FORBIDDEN,
+                    "OUTFIT_ITEM_OWNERSHIP",
+                    "One or more items do not belong to you",
                 ) from None
+            except WornDateInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await db.refresh(feedback)
@@ -1009,15 +1022,11 @@ async def get_feedback(
     outfit = result.scalar_one_or_none()
 
     if not outfit:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
-        )
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
     if not outfit.feedback:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No feedback found for this outfit",
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "FEEDBACK_NOT_FOUND", "No feedback found for this outfit"
         )
 
     feedback = outfit.feedback
@@ -1049,30 +1058,23 @@ async def submit_family_rating(
     outfit = result.scalar_one_or_none()
 
     if not outfit:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outfit not found")
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
     if outfit.scheduled_for is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "error_code": "OUTFIT_IS_TEMPLATE",
-                "message": "Cannot rate a lookbook template",
-            },
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "OUTFIT_IS_TEMPLATE", "Cannot rate a lookbook template"
         )
 
     if outfit.user_id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot rate your own outfit",
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "CANNOT_RATE_OWN_OUTFIT", "Cannot rate your own outfit"
         )
 
     if not current_user.family_id or not outfit.user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "message": "You must be in the same family to rate outfits",
-                "error_code": "NOT_IN_FAMILY",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "NOT_IN_FAMILY",
+            "You must be in the same family to rate outfits",
         )
 
     owner_result = await db.execute(
@@ -1080,12 +1082,10 @@ async def submit_family_rating(
     )
     owner = owner_result.scalar_one_or_none()
     if not owner or owner.family_id != current_user.family_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "message": "You must be in the same family to rate outfits",
-                "error_code": "NOT_IN_FAMILY",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "NOT_IN_FAMILY",
+            "You must be in the same family to rate outfits",
         )
 
     existing = await db.execute(
@@ -1134,17 +1134,17 @@ async def get_family_ratings(
     outfit = result.scalar_one_or_none()
 
     if not outfit:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outfit not found")
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
     if outfit.user_id != current_user.id:
         if not current_user.family_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+            raise CodedHTTPException(status.HTTP_403_FORBIDDEN, "ACCESS_DENIED", "Access denied")
         owner_result = await db.execute(
             select(User).where(User.id == outfit.user_id, User.is_active == True)  # noqa: E712
         )
         owner = owner_result.scalar_one_or_none()
         if not owner or owner.family_id != current_user.family_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+            raise CodedHTTPException(status.HTTP_403_FORBIDDEN, "ACCESS_DENIED", "Access denied")
 
     ratings_result = await db.execute(
         select(FamilyOutfitRating)
@@ -1170,12 +1170,10 @@ async def get_family_ratings(
 
 def _check_studio_kill_switch() -> None:
     if get_settings().studio_disabled:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "error_code": "STUDIO_UNAVAILABLE",
-                "message": "Studio is temporarily unavailable. AI features still work.",
-            },
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "STUDIO_UNAVAILABLE",
+            "Studio is temporarily unavailable. AI features still work.",
         )
 
 
@@ -1216,6 +1214,7 @@ class PatchOutfitRequest(BaseModel):
 
     name: Annotated[str | None, Field(max_length=100)] = None
     items: Annotated[list[UUID] | None, Field(min_length=1, max_length=20)] = None
+    seasons: Seasons | None = None
 
 
 async def _run_learning_safely(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> None:
@@ -1246,19 +1245,19 @@ async def create_studio_outfit(
             scheduled_for=request.scheduled_for,
             mark_worn=request.mark_worn,
             source_item_id=request.source_item_id,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
         )
     except ItemOwnershipError:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "error_code": "OUTFIT_ITEM_OWNERSHIP",
-                "message": "One or more items do not belong to you",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "OUTFIT_ITEM_OWNERSHIP",
+            "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
@@ -1291,18 +1290,17 @@ async def create_wore_instead_outfit(
             scheduled_for=request.scheduled_for,
         )
     except LookupError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error_code": "OUTFIT_NOT_FOUND", "message": "Outfit not found"},
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
         ) from None
     except ItemOwnershipError:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "error_code": "OUTFIT_ITEM_OWNERSHIP",
-                "message": "One or more items do not belong to you",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "OUTFIT_ITEM_OWNERSHIP",
+            "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, replacement.id, current_user.id)
@@ -1332,9 +1330,8 @@ async def clone_outfit_to_lookbook(
             name=request.name,
         )
     except LookupError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error_code": "OUTFIT_NOT_FOUND", "message": "Outfit not found"},
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
         ) from None
 
     await db.commit()
@@ -1362,18 +1359,17 @@ async def wear_outfit_today(
             scheduled_for=request.scheduled_for,
         )
     except LookupError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error_code": "OUTFIT_NOT_FOUND", "message": "Outfit not found"},
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
         ) from None
     except OutfitNotTemplateError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "error_code": "OUTFIT_NOT_TEMPLATE",
-                "message": "wear-today requires a lookbook template",
-            },
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "OUTFIT_NOT_TEMPLATE",
+            "wear-today requires a lookbook template",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, wear.id, current_user.id)
@@ -1395,11 +1391,8 @@ async def patch_outfit_endpoint(
         str(current_user.id), "patch_outfit", max_requests=30, window_seconds=60
     )
 
-    if request.name is None and request.items is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"error_code": "PATCH_EMPTY", "message": "No fields provided"},
-        )
+    if request.name is None and request.items is None and request.seasons is None:
+        raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "PATCH_EMPTY", "No fields provided")
 
     service = StudioService(db)
     try:
@@ -1408,27 +1401,23 @@ async def patch_outfit_endpoint(
             outfit_id=outfit_id,
             name=request.name,
             items=request.items,
+            seasons=request.seasons,
         )
     except LookupError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error_code": "OUTFIT_NOT_FOUND", "message": "Outfit not found"},
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
         ) from None
     except ItemOwnershipError:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "error_code": "OUTFIT_ITEM_OWNERSHIP",
-                "message": "One or more items do not belong to you",
-            },
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "OUTFIT_ITEM_OWNERSHIP",
+            "One or more items do not belong to you",
         ) from None
     except OutfitWornImmutableError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "error_code": "OUTFIT_WORN_IMMUTABLE",
-                "message": "Cannot modify items on a worn outfit. Create a new lookbook entry instead.",
-            },
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "OUTFIT_WORN_IMMUTABLE",
+            "Cannot modify items on a worn outfit. Create a new lookbook entry instead.",
         ) from None
 
     await db.commit()
@@ -1454,10 +1443,7 @@ async def delete_family_rating(
     rating = result.scalar_one_or_none()
 
     if not rating:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Rating not found",
-        )
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "RATING_NOT_FOUND", "Rating not found")
 
     await db.delete(rating)
     await db.flush()

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { householdProfilesFromEnv } from '@/lib/household';
+import { householdProfilesFromEnv } from '@/lib/custom/household';
 
 export const runtime = 'nodejs';
 // Read per request so that HOUSEHOLD_PROFILES can change without rebuilding the image.

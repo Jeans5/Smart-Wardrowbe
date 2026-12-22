@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useDescribeError } from '@/lib/errors';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -42,12 +43,14 @@ import { toast } from 'sonner';
 import { formatShortDate } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
 import { useUserTimezone } from '@/lib/hooks/use-user';
+import { useAiUiEnabled, useScheduledOutfitsEnabled } from '@/lib/hooks/use-features';
 
 function WeatherCard() {
   const { data: weather, isLoading, isError } = useWeather();
   const { data: prefs } = usePreferences();
   const t = useTranslations('dashboard');
   const conditionLabel = useWeatherConditionLabel();
+  const aiUiEnabled = useAiUiEnabled();
   const unit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
 
   if (isLoading) {
@@ -112,12 +115,14 @@ function WeatherCard() {
             {t('weather.rainChance', { percent: weather.precipitation_chance })}
           </p>
         )}
-        <Button size="sm" className="w-full mt-3" asChild>
-          <Link href="/dashboard/suggest">
-            <Sparkles className="h-4 w-4 mr-1" />
-            {t('weather.getOutfitSuggestion')}
-          </Link>
-        </Button>
+        {aiUiEnabled && (
+          <Button size="sm" className="w-full mt-3" asChild>
+            <Link href="/dashboard/suggest">
+              <Sparkles className="h-4 w-4 mr-1" />
+              {t('weather.getOutfitSuggestion')}
+            </Link>
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -128,6 +133,7 @@ function PendingOutfitsCard() {
   const { data, isLoading } = usePendingOutfits(2);
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
+  const describeError = useDescribeError();
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
   const occasionLabel = useOccasionLabel();
@@ -137,8 +143,8 @@ function PendingOutfitsCard() {
     try {
       await acceptOutfit.mutateAsync(id);
       toast.success(t('pendingOutfits.accepted'));
-    } catch {
-      toast.error(t('pendingOutfits.acceptFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('pendingOutfits.acceptFailed')));
     }
   };
 
@@ -146,8 +152,8 @@ function PendingOutfitsCard() {
     try {
       await rejectOutfit.mutateAsync(id);
       toast.success(t('pendingOutfits.dismissed'));
-    } catch {
-      toast.error(t('pendingOutfits.dismissFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('pendingOutfits.dismissFailed')));
     }
   };
 
@@ -254,6 +260,7 @@ function PendingOutfitsCard() {
                 className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-50"
                 onClick={() => handleAccept(outfit.id)}
                 disabled={acceptOutfit.isPending}
+                aria-label={t('pendingOutfits.acceptLabel')}
               >
                 <ThumbsUp className="h-4 w-4" />
               </Button>
@@ -584,6 +591,7 @@ function FamilyFeedCard() {
 
 function QuickActionsCard() {
   const t = useTranslations('dashboard');
+  const aiUiEnabled = useAiUiEnabled();
 
   return (
     <Card>
@@ -598,12 +606,14 @@ function QuickActionsCard() {
             {t('quickActions.addNewItem')}
           </Link>
         </Button>
-        <Button asChild variant="outline" className="w-full justify-start">
-          <Link href="/dashboard/suggest">
-            <Sparkles className="mr-2 h-4 w-4" />
-            {t('quickActions.getOutfitSuggestion')}
-          </Link>
-        </Button>
+        {aiUiEnabled && (
+          <Button asChild variant="outline" className="w-full justify-start">
+            <Link href="/dashboard/suggest">
+              <Sparkles className="mr-2 h-4 w-4" />
+              {t('quickActions.getOutfitSuggestion')}
+            </Link>
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -612,6 +622,7 @@ function QuickActionsCard() {
 export default function DashboardPage() {
   const { data: session } = useSession();
   const t = useTranslations('dashboard');
+  const scheduledOutfits = useScheduledOutfitsEnabled();
 
   return (
     <div className="space-y-6">
@@ -625,10 +636,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid gap-4 md:grid-cols-2 ${scheduledOutfits === false ? '' : 'lg:grid-cols-3'}`}>
         <WeatherCard />
         <PendingOutfitsCard />
-        <NextScheduledCard />
+        {scheduledOutfits && <NextScheduledCard />}
       </div>
 
       {/* Second row - Weekly Summary + Notification Status */}

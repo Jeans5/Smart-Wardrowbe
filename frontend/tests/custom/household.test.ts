@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { householdProfilesFromEnv, parseHouseholdProfiles } from '@/lib/household'
+import { householdProfilesFromEnv, parseHouseholdProfiles } from '@/lib/custom/household'
 
 describe('parseHouseholdProfiles', () => {
   it('gives each bare name a home.arpa address', () => {

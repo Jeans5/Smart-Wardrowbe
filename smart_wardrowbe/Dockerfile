@@ -1,16 +1,18 @@
 # Smart Wardrowbe as one Home Assistant app: PostgreSQL, Redis, the FastAPI backend, both arq
 # workers and the Next.js frontend in a single container, started by run.sh.
 #
-# Home Assistant builds an app from this folder alone, so the code is cloned from the repo.
-# BUILD_VERSION (passed by the Supervisor) is declared before the clone so that every new app
-# version re-clones instead of reusing a cached, older checkout.
+# Home Assistant builds an app from this folder alone, so the code is cloned from the repo: the
+# tag kleerkast-v<app version>, which marks the exact code that was tested for that version. Work
+# in progress on main never ends up in a build, and a version whose tag is missing fails to
+# build instead of installing something else. The Supervisor passes BUILD_VERSION.
 
 FROM alpine/git:latest AS source
-ARG BUILD_VERSION=dev
+ARG BUILD_VERSION
 ARG WARDROWBE_REPO=https://github.com/Jeans5/Smart-Wardrowbe.git
-ARG WARDROWBE_REF=main
-RUN echo "Cloning ${WARDROWBE_REPO}@${WARDROWBE_REF} for app version ${BUILD_VERSION}" \
-    && git clone --depth 1 --branch "${WARDROWBE_REF}" "${WARDROWBE_REPO}" /src
+ARG WARDROWBE_REF=
+RUN ref="${WARDROWBE_REF:-kleerkast-v${BUILD_VERSION}}" \
+    && echo "Cloning ${WARDROWBE_REPO}@${ref}" \
+    && git clone --depth 1 --branch "${ref}" "${WARDROWBE_REPO}" /src
 
 # Built on Debian (glibc) rather than Alpine, because the standalone output carries native
 # modules (sharp) that must match the Debian runtime below.
@@ -41,7 +43,10 @@ RUN mkdir -p /etc/postgresql-common \
 
 WORKDIR /app
 COPY --from=source /src/backend/requirements.txt /src/backend/requirements-extras.txt ./
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-extras.txt
+# The requirements only set minimums; constraints.txt holds the versions the tests ran with, so
+# a build next month installs the same packages as today's.
+COPY constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-extras.txt -c constraints.txt
 
 # Background-removal model and numba cache baked in, as in the upstream backend image.
 ENV REMBG_HOME=/opt/rembg \

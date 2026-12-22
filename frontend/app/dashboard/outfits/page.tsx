@@ -4,13 +4,20 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { List as ListIcon, CalendarDays, Plus, Search, CheckSquare } from 'lucide-react';
+import { List as ListIcon, ArrowUpDown, CalendarDays, Plus, Search, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { OutfitCalendar } from '@/components/outfit-calendar';
@@ -23,10 +30,13 @@ import {
   type BulkOutfitOperationParams,
   type Outfit,
   type OutfitFilters,
+  type OutfitSort,
 } from '@/lib/hooks/use-outfits';
 import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
-import { useOccasionsMatching } from '@/lib/hooks/use-translated-constants';
+import { useOccasionsMatching, useSeasonLabel } from '@/lib/hooks/use-translated-constants';
+import { EACH_SEASON } from '@/lib/studio/seasons';
 import { useUserToday } from '@/lib/hooks/use-user';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
 
 interface MonthRef {
@@ -106,13 +116,23 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
   ai: 'empty.ai',
 };
 
-function chipToFilters(chip: FilterChip, search: string, occasions: string[]): OutfitFilters {
+const DEFAULT_SORT = 'newest';
+// A Select item cannot have an empty value.
+const ANY_SEASON = 'any';
+
+function chipToFilters(
+  chip: FilterChip,
+  search: string,
+  occasions: string[],
+  notWorn: boolean,
+): OutfitFilters {
   const filters: OutfitFilters = {};
   if (search) filters.search = search;
   if (search && occasions.length > 0) filters.occasions = occasions;
   switch (chip) {
     case 'my-looks':
       filters.is_lookbook = true;
+      if (notWorn) filters.not_worn = true;
       return filters;
     case 'worn':
       filters.is_lookbook = false;
@@ -141,14 +161,23 @@ function OutfitsPageContent() {
   const searchParams = useSearchParams();
   const rawFilter = (searchParams.get('filter') as FilterChip) || 'all';
   const urlView: ViewMode = searchParams.get('view') === 'calendar' ? 'calendar' : 'list';
+  const aiUiEnabled = useAiUiEnabled();
   const urlFilter: FilterChip =
-    urlView === 'calendar' && rawFilter === 'my-looks' ? 'all' : rawFilter;
+    (urlView === 'calendar' && rawFilter === 'my-looks') ||
+    (aiUiEnabled === false && rawFilter === 'pairings')
+      ? 'all'
+      : rawFilter;
   const chip: FilterChip = urlFilter;
+  const chips = CHIP_ORDER.filter((c) => aiUiEnabled || c !== 'pairings');
   const view: ViewMode = urlView;
   const urlMonth = parseMonthParam(searchParams.get('month'));
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [notWorn, setNotWorn] = useState(false);
+  const [season, setSeason] = useState<string | undefined>(undefined);
+  const seasonLabel = useSeasonLabel();
+  const [sortBy, setSortBy] = useState<OutfitSort | undefined>(undefined);
   const [defaultChecked, setDefaultChecked] = useState(false);
   const todayKey = useUserToday()();
   // Null until the user or URL picks a month, so that the calendar follows the profile timezone
@@ -179,19 +208,28 @@ function OutfitsPageContent() {
   }, [search]);
 
   const occasionsMatching = useOccasionsMatching();
-  const filters = useMemo(
-    () => chipToFilters(chip, debouncedSearch, occasionsMatching(debouncedSearch)),
-    [chip, debouncedSearch, occasionsMatching],
-  );
+  const filters = useMemo(() => {
+    const chipFilters = chipToFilters(
+      chip,
+      debouncedSearch,
+      occasionsMatching(debouncedSearch),
+      notWorn,
+    );
+    return season ? { ...chipFilters, season } : chipFilters;
+  }, [chip, debouncedSearch, occasionsMatching, notWorn, season]);
 
-  const listQuery = useInfiniteOutfits(filters, GRID_PAGE_SIZE);
+  const listFilters = useMemo(
+    () => (chip === 'my-looks' && sortBy ? { ...filters, sort_by: sortBy } : filters),
+    [chip, filters, sortBy],
+  );
+  const listQuery = useInfiniteOutfits(listFilters, GRID_PAGE_SIZE);
   const bulkDeleteOutfits = useBulkDeleteOutfits();
 
   // Clear selection when filters change, but not when another page loads, so that a selection
   // can span loaded pages.
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [chip, debouncedSearch]);
+  }, [chip, debouncedSearch, notWorn, season]);
 
   useEffect(() => {
     if (view === 'calendar') {
@@ -456,7 +494,7 @@ function OutfitsPageContent() {
       {view === 'list' && (
       <div className="flex items-center gap-3 flex-wrap">
         <div className="flex flex-wrap gap-2">
-          {CHIP_ORDER.map((c) => (
+          {chips.map((c) => (
             <button
               key={c}
               type="button"
@@ -473,15 +511,63 @@ function OutfitsPageContent() {
           ))}
         </div>
 
+        <Select
+          value={season ?? ANY_SEASON}
+          onValueChange={(value) => setSeason(value === ANY_SEASON ? undefined : value)}
+        >
+          <SelectTrigger className="h-9 w-[170px]" aria-label={t('filters.season')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY_SEASON}>{t('filters.anySeason')}</SelectItem>
+            {EACH_SEASON.map((value) => (
+              <SelectItem key={value} value={value}>
+                {seasonLabel(value)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         {chip === 'my-looks' && (
-          <div className="relative ml-auto min-w-[220px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t('search')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9"
-            />
+          <div className="ml-auto flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setNotWorn((value) => !value)}
+              aria-pressed={notWorn}
+              className={cn(
+                'inline-flex h-9 items-center rounded-full border-2 px-3 text-sm font-medium transition-colors',
+                notWorn
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-muted bg-background text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground',
+              )}
+            >
+              {t('filters.notWorn')}
+            </button>
+            <Select
+              value={sortBy ?? DEFAULT_SORT}
+              onValueChange={(value) =>
+                setSortBy(value === DEFAULT_SORT ? undefined : (value as OutfitSort))
+              }
+            >
+              <SelectTrigger className="h-9 w-[190px]" aria-label={t('sort.label')}>
+                <ArrowUpDown className="h-3.5 w-3.5 mr-1.5 shrink-0" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={DEFAULT_SORT}>{t('sort.newest')}</SelectItem>
+                <SelectItem value="least_worn">{t('sort.leastWorn')}</SelectItem>
+                <SelectItem value="worn_longest_ago">{t('sort.wornLongestAgo')}</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="relative min-w-[220px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={t('search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-9"
+              />
+            </div>
           </div>
         )}
 
@@ -505,8 +591,10 @@ function OutfitsPageContent() {
             </div>
           ) : outfits.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <p className="text-muted-foreground mb-6 max-w-sm">{t(EMPTY_KEYS[chip])}</p>
-              {chip === 'my-looks' && (
+              <p className="text-muted-foreground mb-6 max-w-sm">
+                {t(chip === 'my-looks' && notWorn ? 'empty.notWorn' : EMPTY_KEYS[chip])}
+              </p>
+              {chip === 'my-looks' && !notWorn && (
                 <Button asChild>
                   <Link href="/dashboard/outfits/new">
                     <Plus className="h-4 w-4 mr-2" />

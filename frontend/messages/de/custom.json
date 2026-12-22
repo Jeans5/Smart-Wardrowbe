@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "Anderes Konto verwenden",
+    "signInAs": "Als {name} anmelden",
+    "title": "Wer zieht sich an?",
+    "switchProfile": "Profil wechseln"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "Produktfoto erstellen"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "Das Produktfoto ist fehlgeschlagen. Das Foto ist unverändert.",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "Produktfotos sind auf diesem Server nicht eingerichtet.",
+      "SOURCE_BUSY": "Dieses Foto wird noch gedreht oder in ein Produktfoto umgewandelt. Versuche es danach erneut."
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "Produktfoto fehlgeschlagen",
+        "removeBackgroundQueued": "In der Warteschlange für ein Produktfoto",
+        "removingBackground": "Produktfoto wird erstellt...",
+        "removingBackgroundElapsed": "Produktfoto wird erstellt… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, one {# Teil hat bereits ein Produktfoto} other {# Teile haben bereits ein Produktfoto}}",
+        "removeBackgroundConfirmDescription": "Die KI zeichnet {count, plural, one {# ausgewähltes Teil} other {# ausgewählte Teile}} als gebügeltes Produktfoto auf weißem Hintergrund neu. Mit Gemini kostet das ein paar Cent pro Foto. Das Originalfoto bleibt erhalten und kann danach pro Teil wiederhergestellt werden.",
+        "removeBackgroundConfirmTitle": "Produktfotos von {count, plural, one {# Teil} other {# Teilen}} erstellen?",
+        "removeBackgroundError": "Produktfotos konnten nicht eingereiht werden",
+        "removeBackgroundQueued": "{count, plural, one {# Teil für ein Produktfoto eingereiht} other {# Teile für ein Produktfoto eingereiht}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "Produktfoto konnte nicht erstellt werden"
+        },
+        "titles": {
+          "removeBackground": "Produktfoto erstellen",
+          "undoBackgroundRemoval": "Zurück zum Originalfoto"
+        }
+      }
+    }
+  }
+}

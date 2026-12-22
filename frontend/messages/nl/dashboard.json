@@ -31,6 +31,7 @@
   },
   "pendingOutfits": {
     "acceptFailed": "Outfit aanvaarden mislukt",
+    "acceptLabel": "Outfit aanvaarden",
     "accepted": "Outfit aanvaard",
     "allCaughtUp": "Alles bijgewerkt",
     "dismissFailed": "Outfit wegklikken mislukt",

@@ -14,8 +14,10 @@
     "legendOnDemand": "Op aanvraag",
     "legendScheduled": "Gepland",
     "monthlyCount": "{count, plural, one {# outfit} other {# outfits}} deze maand",
+    "nextMonth": "Volgende maand",
     "noOutfitsOnDay": "Geen outfits op deze dag",
     "outfitCount": "{count, plural, one {# outfit} other {# outfits}}",
+    "previousMonth": "Vorige maand",
     "weekDays": {
       "fri": "Vr",
       "mon": "Ma",
@@ -38,6 +40,7 @@
     "pairing": "Combinatie",
     "replacement": "Vervanging",
     "studio": "Studio",
+    "wearSummary": "{count, plural, =0 {Nog niet gedragen} one {Eén keer gedragen, laatst op {date}} other {# keer gedragen, laatst op {date}}}",
     "woreInsteadFallback": "{occasion} (in de plaats gedragen)",
     "worn": "Gedragen"
   },
@@ -66,7 +69,10 @@
     "undated": "Zonder datum",
     "wearToday": "Vandaag dragen",
     "wearTodayError": "Vandaag dragen mislukt",
-    "wornCount": "{count, plural, one {# keer} other {# keer}} gedragen"
+    "wornCount": "{count, plural, one {# keer} other {# keer}} gedragen",
+    "wornOnAnotherDay": "Op een andere dag gedragen",
+    "logWear": "Gedragen registreren",
+    "wearLogged": "Draagbeurt geregistreerd"
   },
   "details": {
     "addedItems": "{count, plural, one {# stuk} other {# stuks}} toegevoegd door AI",
@@ -81,7 +87,8 @@
     "required": "verplicht",
     "occasion": "Gelegenheid",
     "pickOccasion": "Kies een gelegenheid voor je opslaat.",
-    "skippedItem": "{name} overgeslagen: {reason}",
+    "season": "Seizoen",
+    "skippedItem": "{name} overgeslagen: die plek is al ingenomen door {other}",
     "warnings": {
       "multipleBottoms": "Meerdere broeken/rokken gekozen.",
       "noBottoms": "Geen broek of rok gekozen.",
@@ -93,6 +100,7 @@
     "ai": "Nog geen AI-voorstellen.",
     "all": "Nog geen outfits. Maak je eerste look!",
     "myLooks": "Nog geen lookbook-sjablonen.",
+    "notWorn": "Geen ongedragen looks in je lookbook.",
     "pairings": "Nog geen combinaties.",
     "replacements": "Nog geen vervangende outfits.",
     "worn": "Nog geen gedragen outfits."
@@ -100,9 +108,12 @@
   "filters": {
     "ai": "AI",
     "all": "Alle",
+    "anySeason": "Elk seizoen",
     "lookbook": "Lookbook",
+    "notWorn": "Nog niet gedragen",
     "pairings": "Combinaties",
     "replacements": "Vervangingen",
+    "season": "Seizoen",
     "worn": "Gedragen"
   },
   "itemPicker": {
@@ -165,6 +176,12 @@
   },
   "newOutfit": "Nieuwe outfit",
   "search": "Zoek in lookbook...",
+  "sort": {
+    "label": "Lookbook sorteren",
+    "leastWorn": "Minst gedragen",
+    "newest": "Nieuwste eerst",
+    "wornLongestAgo": "Langst geleden gedragen"
+  },
   "subtitle": "Je looks, gedragen outfits en AI-voorstellen",
   "title": "Outfits",
   "totalCount": "{count} in totaal",

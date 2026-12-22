@@ -12,6 +12,7 @@
     "description": "Stel AI-endpoints in voor beeldanalyse. Endpoints worden van boven naar onder geprobeerd.",
     "disabled": "Uitgeschakeld",
     "error": "Fout",
+    "fallbackName": "Endpoint nr. {number}",
     "fields": {
       "name": "Naam",
       "textModel": "Tekstmodel",
@@ -19,10 +20,13 @@
       "visionModel": "Beeldmodel"
     },
     "modelsAvailable": "{count, plural, one {{count} model beschikbaar} other {{count} modellen beschikbaar}}",
+    "moveDown": "{name} omlaag verplaatsen",
+    "moveUp": "{name} omhoog verplaatsen",
     "noEndpoints": "Geen eigen endpoints ingesteld. De standaardinstellingen van de server worden gebruikt.",
     "placeholders": {
       "name": "bv. Lokale Ollama"
     },
+    "removeEndpoint": "{name} verwijderen",
     "testConnection": "Verbinding testen",
     "testFailed": "Endpoint testen mislukt",
     "textModels": "Tekst: {models}",
@@ -79,7 +83,6 @@
     "detected": "Locatie bepaald. Controleer ze en sla op.",
     "errors": {
       "geolocationDenied": "Toegang tot je locatie werd geweigerd.",
-      "geolocationFailed": "Exacte locatie bepalen mislukt: {message}",
       "geolocationFailedGeneric": "Exacte locatie bepalen mislukt.",
       "geolocationTimeout": "Het opvragen van je locatie duurde te lang.",
       "geolocationUnavailable": "Je locatie is momenteel niet beschikbaar.",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "Vul geldige waarden in voor breedte- en lengtegraad",
       "latitudeRange": "Breedtegraad moet tussen -90 en 90 liggen",
       "longitudeRange": "Lengtegraad moet tussen -180 en 180 liggen",
-      "networkLookupFailed": "Locatie opzoeken via het netwerk mislukt ({status})",
       "saveFailed": "Locatie opslaan mislukt. Probeer het opnieuw.",
       "unableToDetect": "Je locatie kon niet bepaald worden."
     },

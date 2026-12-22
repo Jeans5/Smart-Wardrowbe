@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Stuk toevoegen"
+    "addItem": "Stuk toevoegen",
+    "export": "Exporteren"
   },
   "addItem": {
     "brandInputPlaceholder": "bv. JBC",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# afbeelding geselecteerd} other {# afbeeldingen geselecteerd}}",
       "partial": "{success} geüpload, {failed} mislukt",
       "queued": "{count, plural, one {# foto in de wachtrij om te uploaden} other {# foto's in de wachtrij om te uploaden}}",
+      "removeImage": "{name} verwijderen",
       "resultFailed": "{count, plural, one {# stuk mislukt} other {# stuks mislukt}}",
       "resultSuccess": "{success} van {total} geüpload",
       "skipAi": "AI-analyse overslaan (toevoegen met voorlopige waarden, details later aanpassen)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notities",
     "previewAlt": "Voorbeeld",
     "primaryColor": "Hoofdkleur",
+    "removePhoto": "Foto verwijderen",
     "selectPlaceholder": "Kies...",
     "singleItem": "Eén stuk",
     "submit": "Stuk toevoegen",
@@ -77,7 +80,7 @@
       "unknownError": "Er werd geen reden opgegeven.",
       "unnamedItem": "Naamloos stuk",
       "concurrency": "{count, plural, one {Deze installatie analyseert # stuk tegelijk.} other {Deze installatie analyseert # stuks tegelijk.}}",
-      "concurrencyLink": "Wijzigen",
+      "concurrencyLink": "Hoe je dit wijzigt",
       "open": "Wachtrij bekijken"
     },
     "queued": "In de wachtrij",
@@ -88,10 +91,7 @@
     "retryCooldown": "{seconds, plural, one {Opnieuw proberen kan over # seconde} other {Opnieuw proberen kan over # seconden}}",
     "rotateFailed": "Draaien mislukt",
     "rotateQueued": "In de wachtrij om te draaien",
-    "rotating": "Draaien…",
-    "makingProductPhotoElapsed": "Productfoto maken… {elapsed}",
-    "productPhotoFailed": "Productfoto mislukt",
-    "productPhotoQueued": "In de wachtrij voor een productfoto"
+    "rotating": "Draaien…"
   },
   "allTypes": "Alle soorten",
   "bulkActions": {
@@ -116,12 +116,7 @@
     "rotateError": "Draaien in de wachtrij zetten mislukt",
     "rotatePartialFailed": "{count, plural, one {# stuk in de wachtrij zetten om te draaien mislukt} other {# stuks in de wachtrij zetten om te draaien mislukt}}",
     "rotateQueued": "{count, plural, one {# stuk in de wachtrij gezet om te draaien} other {# stuks in de wachtrij gezet om te draaien}}",
-    "rotateSkipped": "{count, plural, one {# stuk overgeslagen (wordt al verwerkt)} other {# stuks overgeslagen (worden al verwerkt)}}",
-    "productPhotoAlreadyDone": "{count, plural, one {# stuk heeft al een productfoto} other {# stuks hebben al een productfoto}}",
-    "productPhotoConfirmDescription": "De AI tekent {count, plural, one {# geselecteerd stuk} other {# geselecteerde stuks}} opnieuw als gestreken productfoto op een witte achtergrond. Met Gemini kost dat enkele centen per foto. De originele foto blijft bewaard en kun je achteraf per stuk terugzetten.",
-    "productPhotoConfirmTitle": "Productfoto maken van {count, plural, one {# stuk} other {# stuks}}?",
-    "productPhotoError": "Productfoto's in de wachtrij zetten mislukt",
-    "productPhotoQueued": "{count, plural, one {# stuk in de wachtrij gezet voor een productfoto} other {# stuks in de wachtrij gezet voor een productfoto}}"
+    "rotateSkipped": "{count, plural, one {# stuk overgeslagen (wordt al verwerkt)} other {# stuks overgeslagen (worden al verwerkt)}}"
   },
   "bulkDelete": {
     "confirmDescription": "Dit verwijdert de geselecteerde stuks en hun afbeeldingen definitief. Je kunt dit niet ongedaan maken.",
@@ -129,6 +124,7 @@
     "confirmTitleAll": "Alle {count, plural, one {# stuk} other {# stuks}} verwijderen?"
   },
   "clearFilters": "Filters wissen",
+  "filtersToggle": "{count, plural, =0 {Filters} one {Filters, # actief} other {Filters, # actief}}",
   "colorEyedropper": {
     "buttonTitle": "Kleur uit afbeelding kiezen",
     "description": "Tik ergens op de afbeelding om een kleur te kiezen",
@@ -154,13 +150,75 @@
     "loadFailed": "Stuks laden mislukt. Probeer het opnieuw.",
     "noItemsFound": "Geen stuks gevonden voor je filters."
   },
+  "exportDialog": {
+    "copied": "Gekopieerd naar klembord",
+    "copy": "Kopiëren",
+    "description": "Download je kleren als bestand, of als skill waarmee een AI-assistent je stijladvies kan geven.",
+    "download": "Downloaden",
+    "downloaded": "{filename} gedownload",
+    "failed": "Je kleerkast exporteren mislukt. Probeer het opnieuw.",
+    "format": "Formaat",
+    "formats": {
+      "json": {
+        "description": "Elk kenmerk, voor scripts en andere apps.",
+        "name": "JSON-gegevens"
+      },
+      "markdown": {
+        "description": "Je kleren per categorie, makkelijk te lezen of ergens te plakken.",
+        "name": "Markdown-catalogus"
+      },
+      "skill": {
+        "description": "Je kleerkast met stijlregels, klaar om als skill aan een AI-assistent toe te voegen.",
+        "name": "Skill voor AI-assistent (SKILL.md)"
+      },
+      "text": {
+        "description": "Eén regel per stuk.",
+        "name": "Platte tekst"
+      }
+    },
+    "includeProfile": "Mijn stijlvoorkeuren en maten meenemen",
+    "scope": "Stuks",
+    "scopeAll": "Alles wat getoond wordt ({count})",
+    "scopeSelected": "{count, plural, one {# geselecteerd stuk} other {# geselecteerde stuks}}",
+    "skillHowTo": "Voeg SKILL.md als skill toe aan een AI-assistent die skills ondersteunt, en vraag dan wat je vandaag kunt dragen.",
+    "title": "Kleerkast exporteren"
+  },
+  "exportFile": {
+    "byBrand": "van {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "kleur: {value}",
+      "description": "Beschrijving: {value}",
+      "details": "Details: {value}",
+      "fit": "pasvorm: {value}",
+      "formality": "formaliteit: {value}",
+      "material": "materiaal: {value}",
+      "notes": "Notities: {value}",
+      "pattern": "patroon: {value}",
+      "season": "seizoen: {value}",
+      "style": "stijl: {value}"
+    },
+    "named": "\"{name}\"",
+    "sections": {
+      "accessories": "Accessoires ({count})",
+      "bottoms": "Broeken en rokken ({count})",
+      "footwear": "Schoenen ({count})",
+      "fullBody": "Jurken en pakken ({count})",
+      "other": "Overige ({count})",
+      "outerwear": "Jassen ({count})",
+      "tops": "Bovenstukken ({count})"
+    },
+    "summary": "{count, plural, one {# stuk} other {# stuks}}, geëxporteerd op {date}",
+    "textLine": "{title}: {description}",
+    "title": "Kleerkast",
+    "withColors": "{primary} (met {others})"
+  },
   "favorites": "Favorieten",
   "itemCount": "{count, plural, one {# stuk in je kleerkast} other {# stuks in je kleerkast}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Achtergrond verwijderen mislukt",
       "backgroundRemoved": "Achtergrond verwijderd",
-      "cancelEditing": "Bewerken annuleren",
       "deleteConfirm": "Dit stuk verwijderen?",
       "deleteDescription": "Dit verwijdert \"{name}\" definitief uit je kleerkast. Je kunt dit niet ongedaan maken.",
       "deleteError": "Stuk verwijderen mislukt",
@@ -183,11 +241,15 @@
       "wearLogged": "Gedragen geregistreerd",
       "wearLogError": "Gedragen registreren mislukt",
       "washed": "Stuk als gewassen gemarkeerd",
-      "productPhotoError": "Productfoto maken mislukt",
-      "productPhotoMade": "Productfoto gemaakt"
+      "logEarlierWear": "Draagbeurt op een eerdere datum registreren"
     },
     "brand": "Merk",
     "name": "Naam",
+    "neverSuggest": {
+      "error": "Deze instelling bijwerken mislukt",
+      "helper": "Het blijft in je kleerkast, maar komt nooit in AI-voorstellen of combinaties. Handig voor ondergoed, sokken of versleten stuks.",
+      "label": "Niet voorstellen in outfits"
+    },
     "notes": "Notities",
     "placeholders": {
       "additionalNotes": "Extra notities...",
@@ -198,12 +260,17 @@
       "washIntervalDefault": "Standaard: {count}"
     },
     "primaryColor": "Hoofdkleur",
+    "replaceAnalysis": {
+      "alreadyQueued": "Dit stuk wordt al geanalyseerd, dus er is niets vervangen. Probeer opnieuw als het klaar is.",
+      "confirm": "Opnieuw analyseren en vervangen",
+      "description": "De AI bekijkt de foto opnieuw en vervangt haar eerdere inschattingen. Tags die je zelf aanpaste, blijven staan. Sommige aanpassingen uit oudere versies zijn niet bijgehouden en kunnen dus ook vervangen worden.",
+      "title": "Opnieuw analyseren en AI-tags vervangen?"
+    },
     "subtype": "Subtype",
     "tagsEditor": {
       "fit": "Pasvorm",
       "formality": "Formaliteit",
       "hint": "Verbeter wat de AI fout heeft. Je aanpassingen blijven bewaard als het stuk opnieuw geanalyseerd wordt.",
-      "invalidValue": "Een label heeft een waarde die niet in de lijst staat. Kies hem opnieuw en sla op.",
       "material": "Materiaal",
       "none": "Geen",
       "pattern": "Motief",
@@ -217,20 +284,30 @@
       "analysisInProgress": "Analyse bezig...",
       "deleteImage": "Afbeelding verwijderen",
       "findMatchingOutfits": "Passende outfits zoeken",
+      "nextImage": "Volgende afbeelding",
+      "previousImage": "Vorige afbeelding",
+      "reanalyzeAndReplace": "Opnieuw analyseren en AI-tags vervangen",
       "reanalyzeWithAI": "Opnieuw analyseren met AI",
       "removeBackground": "Achtergrond verwijderen",
       "replaceImage": "Afbeelding vervangen",
       "rotateLeft": "Links draaien",
       "rotateRight": "Rechts draaien",
       "setAsPrimary": "Als hoofdafbeelding instellen",
+      "splitPhoto": "Foto splitsen",
       "suggestOutfit": "Outfit maken met dit stuk",
       "toggleFavorite": "Favoriet aan/uit",
-      "undoBackgroundRemoval": "Achtergrond terugzetten",
-      "makeProductPhoto": "Productfoto maken",
-      "undoProductPhoto": "Terug naar de originele foto"
+      "undoBackgroundRemoval": "Achtergrond terugzetten"
     },
     "type": "Soort",
     "unrecognizedType": "AI herkende “{value}”, maar dat is geen ondersteunde soort. Kies hieronder de soort die het dichtst in de buurt komt; je kunt “{value}” als subtype houden.",
+    "usage": {
+      "empty": "Zit nog in geen enkele outfit of combinatie.",
+      "loadFailed": "We konden niet alles laden waar dit stuk in zit.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfits ({count})",
+      "pairings": "Combinaties ({count})",
+      "title": "Gebruikt in"
+    },
     "view": {
       "addedDate": "Toegevoegd op {date}",
       "aiAnalysis": "AI-analyse",
@@ -266,6 +343,7 @@
     "openInWardrobe": "Openen in kleerkast"
   },
   "needsWash": "Moet in de was",
+  "neverSuggested": "Nooit voorgesteld",
   "pageSize": "{count} per pagina",
   "search": "Zoek stuks...",
   "sort": {
@@ -277,6 +355,28 @@
     "newestFirst": "Nieuwste eerst",
     "oldestFirst": "Oudste eerst",
     "recentlyWorn": "Recent gedragen"
+  },
+  "splitPhoto": {
+    "addBox": "Kader toevoegen",
+    "archiveNote": "De originele foto blijft bewaard, maar is verborgen in je kleerkast. Ze wordt niet verwijderd.",
+    "boxLabel": "Kledingstuk {number}",
+    "create": "{count, plural, =0 {Stuks aanmaken} one {# stuk aanmaken} other {# stuks aanmaken}}",
+    "createFailed": "De foto splitsen mislukt",
+    "created": "{count, plural, one {# stuk aangemaakt uit deze foto} other {# stuks aangemaakt uit deze foto}}",
+    "description": "Zoek elk kledingstuk op deze foto en maak er een apart stuk van.",
+    "detectFailed": "De AI kon deze foto niet bekijken.",
+    "detecting": "Kledingstukken zoeken…",
+    "errors": {
+      "aiUnreachable": "De AI-dienst is niet bereikbaar. Probeer opnieuw, of zet zelf een kader rond elk kledingstuk.",
+      "rateLimited": "Te veel pogingen op korte tijd. Wacht een minuut en probeer opnieuw.",
+      "visionDisabled": "Kledingstukken automatisch zoeken staat uit. Zet zelf een kader rond elk kledingstuk."
+    },
+    "hint": "Sleep een kader om het te verplaatsen, of sleep aan een hoek om het groter of kleiner te maken.",
+    "noneFound": "Geen kledingstukken gevonden. Voeg een kader toe en sleep het over een kledingstuk.",
+    "photoAlt": "De foto die je splitst",
+    "removeBox": "Kledingstuk {number} verwijderen",
+    "retry": "Opnieuw proberen",
+    "title": "Foto splitsen"
   },
   "title": "Mijn kleerkast",
   "uploadQueue": {
@@ -290,7 +390,6 @@
     "dismissAll": "Alles wegklikken",
     "retry": "Opnieuw proberen",
     "dismiss": "Wegklikken",
-    "unprotectedWarning": "{count, plural, one {# bestand kon niet beschermd worden tegen onderbreking (opslag vol)} other {# bestanden konden niet beschermd worden tegen onderbreking (opslag vol)}} - laat dit tabblad open tot de upload klaar is",
     "failure": {
       "tooLarge": "{name} is groter dan {limit} MB",
       "tooLargeForServer": "{name} is te groot voor de server",

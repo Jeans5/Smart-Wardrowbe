@@ -1,5 +1,6 @@
 import type { ItemFilter } from '@/lib/types';
 import type { OutfitFilters } from '@/lib/hooks/use-outfits';
+import type { PairingFilters } from '@/lib/hooks/use-pairings';
 
 // Invariant: the optimistic updaters call setQueriesData on queryKeys.items.all and
 // queryKeys.outfits.all and assume every cache entry under those prefixes is a list response
@@ -14,12 +15,12 @@ const ANALYTICS = ['analytics'] as const;
 const LEARNING = ['learning'] as const;
 const PAIRINGS = ['pairings'] as const;
 const ITEM = ['item'] as const;
+const OUTFIT = ['outfit'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
 const WEAR_HISTORY = ['wear-history'] as const;
 
 export const queryKeys = {
   authConfig: ['auth-config'] as const,
-  householdProfiles: ['household-profiles'] as const,
   authUser: ['auth-user'] as const,
   userProfile: ['user-profile'] as const,
   features: ['features'] as const,
@@ -38,6 +39,7 @@ export const queryKeys = {
   colorDistribution: ['color-distribution'] as const,
   taggingProgress: ['tagging-progress'] as const,
   washHistory: (itemId: string) => ['wash-history', itemId] as const,
+  garmentDetection: (itemId: string) => ['garment-detection', itemId] as const,
   wearStats: {
     all: WEAR_STATS,
     item: (itemId: string) => [...WEAR_STATS, itemId] as const,
@@ -55,7 +57,8 @@ export const queryKeys = {
     infinite: (filters: OutfitFilters, pageSize: number) =>
       [...OUTFITS, 'infinite', filters, pageSize] as const,
   },
-  outfit: (outfitId: string) => ['outfit', outfitId] as const,
+  outfit: (outfitId: string) => [...OUTFIT, outfitId] as const,
+  everyOutfit: OUTFIT,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,
     month: (year: number, month: number, filters: OutfitFilters) =>
@@ -83,8 +86,8 @@ export const queryKeys = {
   },
   pairings: {
     all: PAIRINGS,
-    list: (pageSize: number, sourceType: string | undefined) =>
-      [...PAIRINGS, 'list', pageSize, sourceType] as const,
+    list: (pageSize: number, filters: PairingFilters) =>
+      [...PAIRINGS, 'list', pageSize, filters] as const,
     forItem: (itemId: string) => [...PAIRINGS, 'item', itemId] as const,
     forItemPage: (itemId: string, page: number, pageSize: number) =>
       [...PAIRINGS, 'item', itemId, page, pageSize] as const,

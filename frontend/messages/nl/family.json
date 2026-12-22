@@ -38,7 +38,9 @@
   "inviteCode": "Uitnodigingscode",
   "inviteCodeExample": "bv. ABC123XY",
   "inviteCodeSection": {
+    "copyCode": "Uitnodigingscode kopiëren",
     "description": "Deel deze code met gezinsleden zodat ze kunnen deelnemen",
+    "regenerateCode": "Nieuwe uitnodigingscode maken",
     "title": "Uitnodigingscode"
   },
   "inviteEmailPlaceholder": "email@voorbeeld.be",
@@ -55,9 +57,11 @@
       "description": "Wil je {name} echt uit het gezin verwijderen?",
       "title": "Lid verwijderen?"
     },
+    "removeMember": "{name} verwijderen",
     "title": "Leden"
   },
   "pendingInvites": {
+    "cancelInvite": "Uitnodiging voor {email} annuleren",
     "description": "Uitnodigingen die nog niet aanvaard zijn",
     "expires": "Verloopt op {date}",
     "title": "Openstaande uitnodigingen"
@@ -68,6 +72,7 @@
     "ratingSubmitted": "Beoordeling verstuurd!",
     "ratingUpdated": "Beoordeling bijgewerkt!",
     "removeError": "Beoordeling verwijderen mislukt",
+    "removeRating": "Je beoordeling verwijderen",
     "selectRating": "Kies een beoordeling",
     "submitError": "Beoordeling versturen mislukt",
     "submitRating": "Beoordeling versturen",

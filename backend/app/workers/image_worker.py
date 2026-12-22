@@ -1,6 +1,7 @@
 import logging
 
 from app.config import get_settings
+from app.custom import plugs
 from app.logging_config import configure_logging
 from app.workers.background_removal import remove_item_background_job
 from app.workers.db import close_db, init_db
@@ -35,6 +36,7 @@ class ImageWorkerSettings:
         rotate_item_image_job,
         remove_item_background_job,
     ]
+    functions = plugs.image_worker_functions(functions)
 
     on_startup = startup
     on_shutdown = shutdown

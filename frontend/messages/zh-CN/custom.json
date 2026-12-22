@@ -1,0 +1,44 @@
+{
+  "household": {
+    "otherAccount": "使用其他账号",
+    "signInAs": "以{name}身份登录",
+    "title": "谁要穿搭？",
+    "switchProfile": "切换资料"
+  },
+  "productPhoto": {
+    "common": {
+      "bulkActions": {
+        "removeBackground": "生成商品照"
+      }
+    },
+    "errors": {
+      "BACKGROUND_REMOVAL_FAILED": "商品照生成失败。照片未更改。",
+      "BACKGROUND_REMOVAL_UNAVAILABLE": "此服务器未设置商品照功能。",
+      "SOURCE_BUSY": "此照片仍在旋转或生成商品照。请在完成后重试。"
+    },
+    "wardrobe": {
+      "ai": {
+        "backgroundRemovalFailed": "商品照生成失败",
+        "removeBackgroundQueued": "正在排队生成商品照",
+        "removingBackground": "正在生成商品照...",
+        "removingBackgroundElapsed": "正在生成商品照… {elapsed}"
+      },
+      "bulkActions": {
+        "removeBackgroundAlreadyDone": "{count, plural, other {# 件单品已有商品照}}",
+        "removeBackgroundConfirmDescription": "AI 会将所选的{count, plural, other { # 件单品}}重新绘制为白色背景、熨烫平整的商品照。使用 Gemini 时每张照片需要几美分。原照片会保留，之后可逐件恢复。",
+        "removeBackgroundConfirmTitle": "为{count, plural, other { # 件单品}}生成商品照？",
+        "removeBackgroundError": "无法将商品照加入队列",
+        "removeBackgroundQueued": "{count, plural, other {已将 # 件单品加入商品照队列}}"
+      },
+      "itemDetail": {
+        "actions": {
+          "backgroundRemoveError": "无法生成商品照"
+        },
+        "titles": {
+          "removeBackground": "生成商品照",
+          "undoBackgroundRemoval": "恢复原照片"
+        }
+      }
+    }
+  }
+}

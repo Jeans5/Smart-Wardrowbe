@@ -14,8 +14,7 @@
     "removeBackground": "Remove background",
     "rotateCcw": "Rotate left",
     "rotateCw": "Rotate right",
-    "selectAllMatching": "Select all {count} matching",
-    "makeProductPhoto": "Make product photo"
+    "selectAllMatching": "Select all {count} matching"
   },
   "cancel": "Cancel",
   "change": "Change",
@@ -75,5 +74,9 @@
   "viewAll": "View all",
   "wardrobePrivate": "Your wardrobe is private — never shared or sold",
   "you": "You",
-  "youreOffline": "You're offline"
+  "youreOffline": "You're offline",
+  "wornDate": {
+    "future": "Pick today or an earlier date.",
+    "label": "Date worn"
+  }
 }

@@ -14,6 +14,7 @@ export interface StudioCreatePayload {
   scheduled_for?: string | null;
   mark_worn?: boolean;
   source_item_id?: string | null;
+  seasons?: string[];
 }
 
 export function useCreateStudioOutfit() {
@@ -49,7 +50,6 @@ export function useCreateWoreInstead(originalOutfitId: string) {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(originalOutfitId) });
       qc.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
       qc.invalidateQueries({ queryKey: queryKeys.learning.all });
       invalidateEveryItemWearCache(qc);
     },
@@ -85,6 +85,7 @@ export function useWearToday(templateId: string) {
 export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
+  seasons?: string[];
 }
 
 export function usePatchOutfit() {
@@ -96,6 +97,7 @@ export function usePatchOutfit() {
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
+      qc.invalidateQueries({ queryKey: queryKeys.pairings.all });
     },
   });
 }

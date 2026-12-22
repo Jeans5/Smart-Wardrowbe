@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { OutfitSeasons } from '@/components/studio/season-chips';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { cn, formatRelativeDate } from '@/lib/utils';
+import { cn, formatDate, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -87,8 +88,30 @@ function getSourceBadge(outfit: Outfit, t: OutfitCardTranslator): {
   };
 }
 
+function getWearSummary(
+  outfit: Outfit,
+  t: OutfitCardTranslator,
+  locale: string,
+  today: string,
+): string {
+  const count = outfit.wear_count ?? 0;
+  const lastWorn = outfit.last_worn_at;
+  const sameYear = lastWorn?.slice(0, 4) === today.slice(0, 4);
+  const date = lastWorn
+    ? formatDate(lastWorn, locale, {
+        month: 'short',
+        day: 'numeric',
+        ...(sameYear ? {} : { year: 'numeric' }),
+      })
+    : '';
+  return t('wearSummary', { count, date });
+}
+
 function getMetaLabel(outfit: Outfit, t: OutfitCardTranslator, locale: string, today: string): string {
-  if (!outfit.scheduled_for) return t('lookbookTemplate');
+  if (!outfit.scheduled_for) {
+    if (outfit.wear_count == null) return t('lookbookTemplate');
+    return getWearSummary(outfit, t, locale, today);
+  }
   try {
     return formatRelativeDate(outfit.scheduled_for, locale, today);
   } catch {
@@ -187,10 +210,13 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
             {getTitle(outfit)}
           </h3>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <Badge variant="outline" className="capitalize">
-              {occasionLabel(outfit.occasion)}
-            </Badge>
-            <span>{getMetaLabel(outfit, t, locale, getUserToday())}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Badge variant="outline" className="capitalize">
+                {occasionLabel(outfit.occasion)}
+              </Badge>
+              <OutfitSeasons seasons={outfit.seasons} variant="icons" />
+            </span>
+            <span className="shrink-0">{getMetaLabel(outfit, t, locale, getUserToday())}</span>
           </div>
         </div>
       </CardContent>

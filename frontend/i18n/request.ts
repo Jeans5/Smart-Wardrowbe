@@ -9,6 +9,7 @@ import {
   type Namespace,
   type SupportedLocale,
 } from '@/lib/i18n/locales';
+import { customizeMessages } from '@/lib/custom/messages';
 
 type Messages = Record<string, Record<string, unknown>>;
 
@@ -84,6 +85,6 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
-    messages: await loadMessages(locale),
+    messages: await customizeMessages(locale, await loadMessages(locale)),
   };
 });

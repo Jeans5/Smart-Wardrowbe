@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { clearSessionCookies } from '@/lib/session-cookies';
+import { requestOrigin } from '@/lib/custom/request-origin';
 
 // loggedOut=1 stops the login page from signing straight back in through a proxy session
 // that outlived the logout.
@@ -14,21 +15,6 @@ function logoutTarget(loggedOutUrl: string) {
     return `${endSessionUrl}?post_logout_redirect_uri=${encodeURIComponent(loggedOutUrl)}`;
   }
   return loggedOutUrl;
-}
-
-// With AUTH_TRUST_HOST and no NEXTAUTH_URL the app answers on several addresses (the home network
-// and a VPN, say), so the logout must return to the address the browser used. The standalone
-// server reports its bind address (0.0.0.0) as nextUrl.origin, so the Host header is read instead.
-function requestOrigin(request: NextRequest) {
-  if (process.env.AUTH_TRUST_HOST) {
-    const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-    if (host) {
-      const proto =
-        request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(/:$/, '');
-      return `${proto === 'https' ? 'https' : 'http'}://${host}`;
-    }
-  }
-  return request.nextUrl.origin;
 }
 
 export async function GET(request: NextRequest) {

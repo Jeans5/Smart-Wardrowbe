@@ -5,6 +5,148 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.14.0...wardrowbe-v1.15.0) (2026-12-12)
+
+
+### ✨ Features
+
+* **wardrobe:** export the wardrobe as an AI assistant skill or a catalogue ([#346](https://github.com/Anyesh/wardrowbe/issues/346)) ([7baa5c0](https://github.com/Anyesh/wardrowbe/commit/7baa5c0383112acd1cb61cc64a96eaff19dd1a72))
+* let users mark items as "don't suggest in outfits" ([#334](https://github.com/Anyesh/wardrowbe/issues/334)) ([30d1cd0](https://github.com/Anyesh/wardrowbe/commit/30d1cd09ccaa53862a9d2a8b9108ff8ceb6ed73c))
+* let a sweater or sweatshirt layer over a base top ([#385](https://github.com/Anyesh/wardrowbe/issues/385)) ([29bb8a2](https://github.com/Anyesh/wardrowbe/commit/29bb8a2a6143b1d7a476ec1652d91d5bbbad3a1d))
+* log an item or outfit wear on an earlier date ([#386](https://github.com/Anyesh/wardrowbe/issues/386)) ([a175ebe](https://github.com/Anyesh/wardrowbe/commit/a175ebe7fddbdc1a87acfe9fc9cb3352c444a39b))
+* show wear count on lookbook cards, and filter and sort the lookbook by wear ([#383](https://github.com/Anyesh/wardrowbe/issues/383)) ([81fdd2e](https://github.com/Anyesh/wardrowbe/commit/81fdd2e3dabeb39dccd0d9c492236329b4e0d04d))
+* list the outfits and pairings that use an item ([#384](https://github.com/Anyesh/wardrowbe/issues/384)) ([919383f](https://github.com/Anyesh/wardrowbe/commit/919383ff18f91ba0c11be9ea4985024436795be2))
+
+
+### 🐛 Bug Fixes
+
+* run the dev frontend container as the host user so bind-mounted files keep their owner ([#362](https://github.com/Anyesh/wardrowbe/issues/362)) ([fb0e8f7](https://github.com/Anyesh/wardrowbe/commit/fb0e8f7132cf7e57465b2601141c30fe845b0fb5))
+* give icon-only buttons across the app translated accessible names ([#365](https://github.com/Anyesh/wardrowbe/issues/365)) ([8590ba7](https://github.com/Anyesh/wardrowbe/commit/8590ba792ac19d1e4a98376fbb1998b83c57fa0e))
+* run single-item background removal on the image worker ([#367](https://github.com/Anyesh/wardrowbe/issues/367)) ([0cc0d83](https://github.com/Anyesh/wardrowbe/commit/0cc0d83edfd63be2632b8470898e920281fbf1c7))
+* send queued bulk uploads from in-memory copies of the files ([#381](https://github.com/Anyesh/wardrowbe/issues/381)) ([0ca276a](https://github.com/Anyesh/wardrowbe/commit/0ca276a1195b27b2b07b463ec7ac4c7db1582f22))
+* reject colour names over 50 characters with a 422 ([#390](https://github.com/Anyesh/wardrowbe/issues/390)) ([67fa77d](https://github.com/Anyesh/wardrowbe/commit/67fa77dd4dfa4babe78d4591e9477287ebbfaa87))
+* make daily outfit schedules read-only when internal AI is off ([#392](https://github.com/Anyesh/wardrowbe/issues/392)) ([4ee05e4](https://github.com/Anyesh/wardrowbe/commit/4ee05e46ae5f3cafbd8fbf16f86a8306e6b79f01))
+* keep archived items out of background jobs and analysis ([#391](https://github.com/Anyesh/wardrowbe/issues/391)) ([21131e5](https://github.com/Anyesh/wardrowbe/commit/21131e53112ec3e762514c64140e30c36e1c2dec))
+* refresh analytics after an item is added, edited, deleted or archived ([#376](https://github.com/Anyesh/wardrowbe/issues/376)) ([b37e5e6](https://github.com/Anyesh/wardrowbe/commit/b37e5e612fcfdd27969169eac7269e5c434f7539))
+* stop offering accept and dismiss on worn studio outfits ([#389](https://github.com/Anyesh/wardrowbe/issues/389)) ([07f75d4](https://github.com/Anyesh/wardrowbe/commit/07f75d431b21f9ca74f33eccdd935b6587179514))
+* give rotated and background-removed photos new file names ([#387](https://github.com/Anyesh/wardrowbe/issues/387)) ([20ea8cf](https://github.com/Anyesh/wardrowbe/commit/20ea8cfaf06eeef50aaf45812ab7a0b9c8263005))
+* undo the wear when an outfit is answered didn't wear ([#388](https://github.com/Anyesh/wardrowbe/issues/388)) ([800a314](https://github.com/Anyesh/wardrowbe/commit/800a314739437e613f036e66b7f9f31bdf70397e))
+* show the whole item photo instead of cropping tall garments ([#394](https://github.com/Anyesh/wardrowbe/issues/394)) ([460e274](https://github.com/Anyesh/wardrowbe/commit/460e274f2c14b2f3c3f6698929d6eab345d3f853))
+
+
+### 🔧 Maintenance
+
+* **deps:** drop zustand, which nothing imports ([#359](https://github.com/Anyesh/wardrowbe/issues/359)) ([b89ea32](https://github.com/Anyesh/wardrowbe/commit/b89ea32d9bc30240cb26b44b05bc31d3f6b2c26e))
+* remove unused form packages and an unreachable middleware catch ([#393](https://github.com/Anyesh/wardrowbe/issues/393)) ([d3e2562](https://github.com/Anyesh/wardrowbe/commit/d3e25621c2a355544c5d29c37af86b499d97ff7b))
+* **deps:** dependency updates ([#349](https://github.com/Anyesh/wardrowbe/issues/349), [#350](https://github.com/Anyesh/wardrowbe/issues/350), [#364](https://github.com/Anyesh/wardrowbe/issues/364), [#366](https://github.com/Anyesh/wardrowbe/issues/366), [#378](https://github.com/Anyesh/wardrowbe/issues/378), [#379](https://github.com/Anyesh/wardrowbe/issues/379))
+
+
+### 👷 CI/CD
+
+* stop dependabot proposing Python minor and Node major base image jumps ([#363](https://github.com/Anyesh/wardrowbe/issues/363)) ([e59817b](https://github.com/Anyesh/wardrowbe/commit/e59817b5a16dc9a1ce3312e07a8f4183bb0142e6))
+* move PR assign, label and welcome to a daily sweep ([#380](https://github.com/Anyesh/wardrowbe/issues/380)) ([76ae8cb](https://github.com/Anyesh/wardrowbe/commit/76ae8cbace1b1b287f36d751a1e76c87d1b97c96))
+
+## [1.14.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.13.0...wardrowbe-v1.14.0) (2026-11-20)
+
+
+### ✨ Features
+
+* re-analyse an item and replace the AI's earlier tags ([#301](https://github.com/Anyesh/wardrowbe/issues/301)) ([0a611f8](https://github.com/Anyesh/wardrowbe/commit/0a611f87b5f834b84035e7cc814d0a39f96ac838))
+* runtime ai UI enabled switch that hides ([#325](https://github.com/Anyesh/wardrowbe/issues/325)) ([8599172](https://github.com/Anyesh/wardrowbe/commit/85991728abe7f232603b58345ceda9f63592d028))
+* split a photo with several garments into items ([#302](https://github.com/Anyesh/wardrowbe/issues/302)) ([f56e2e9](https://github.com/Anyesh/wardrowbe/commit/f56e2e95e3569b60ef814fc2d8892fdf951eb97a))
+
+
+### 🐛 Bug Fixes
+
+* backend backlog ([#319](https://github.com/Anyesh/wardrowbe/issues/319)) ([550e409](https://github.com/Anyesh/wardrowbe/commit/550e4096273c6f71f721d2dae15ba8a9fe699301))
+* **config:** add OIDC mobile client id ([ada109a](https://github.com/Anyesh/wardrowbe/commit/ada109abed2bde79f32d1c9f033989cb35503b83))
+* derive the theme provider props from next-themes so its 0.4 upgrade typechecks ([#328](https://github.com/Anyesh/wardrowbe/issues/328)) ([27c40ad](https://github.com/Anyesh/wardrowbe/commit/27c40ad2b61cb3575168850520954bacf38d83e1))
+* give dev compose builds their own image tags so a pulled ghcr image can't replace them ([6799511](https://github.com/Anyesh/wardrowbe/commit/679951151bbd0a6f6a942b314df91abaebbf56cc))
+* hoodie and subtypes ([#342](https://github.com/Anyesh/wardrowbe/issues/342)) ([2c82347](https://github.com/Anyesh/wardrowbe/commit/2c82347db5b9e80efc658a5556a78c63cc809851))
+* **i18n:** word the bulk action limit so it fits items and outfits ([#341](https://github.com/Anyesh/wardrowbe/issues/341)) ([93cf6b0](https://github.com/Anyesh/wardrowbe/commit/93cf6b04a5d9fd0461217e49b844c1936928ac4d))
+* **i18n:** word the Korean AI timeout as a timeout, not a delay ([#343](https://github.com/Anyesh/wardrowbe/issues/343)) ([fcdafe6](https://github.com/Anyesh/wardrowbe/commit/fcdafe6e27b40ee0944fa2f8edba82aad640807f))
+* label the phone add item button on the wardrobe page ([#321](https://github.com/Anyesh/wardrowbe/issues/321)) ([7d085f0](https://github.com/Anyesh/wardrowbe/commit/7d085f0b192c4fc46acd429cab221e1f3543ed36))
+* studio skip reason i18n ([#320](https://github.com/Anyesh/wardrowbe/issues/320)) ([1ebe14c](https://github.com/Anyesh/wardrowbe/commit/1ebe14c5923db3eccb3de8e4ed65a1271869d20d))
+* untranslated messages ([#326](https://github.com/Anyesh/wardrowbe/issues/326)) ([c2dd4cf](https://github.com/Anyesh/wardrowbe/commit/c2dd4cf7b0d67b5bf17431ec40f609dfb8d0afb9))
+* **users:** accept device_country_code so the iOS app can save a detected location ([2e75ac4](https://github.com/Anyesh/wardrowbe/commit/2e75ac477e9d445b0fd2afb3368c35f8a4642853))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump @tanstack/react-query ([#323](https://github.com/Anyesh/wardrowbe/issues/323)) ([537222a](https://github.com/Anyesh/wardrowbe/commit/537222a90b246aa3e7d5ab342fd0efe8669dfd11))
+* **deps:** bump @tanstack/react-query ([#88](https://github.com/Anyesh/wardrowbe/issues/88)) ([f377dbb](https://github.com/Anyesh/wardrowbe/commit/f377dbb091cf54884e0e29684b4d76700fc7f1d7))
+* **deps:** bump the npm-dependencies group across 1 directory with 11 updates ([1232549](https://github.com/Anyesh/wardrowbe/commit/12325499dc5423bbe8695c477df854454b7ec885))
+* **deps:** bump the python-dependencies group across 1 directory with 28 updates ([#314](https://github.com/Anyesh/wardrowbe/issues/314)) ([e7b7117](https://github.com/Anyesh/wardrowbe/commit/e7b711761e260029992b4e8fd1d0b6054db8a8f3))
+* **deps:** bump the radix-ui group across 1 directory with 14 updates ([#151](https://github.com/Anyesh/wardrowbe/issues/151)) ([409779b](https://github.com/Anyesh/wardrowbe/commit/409779bd2c143a7e2894e8fcc1c881bb67c7a852))
+
+
+### 👷 CI/CD
+
+* group only minor and patch npm updates so majors arrive one per PR ([#324](https://github.com/Anyesh/wardrowbe/issues/324)) ([b490ea4](https://github.com/Anyesh/wardrowbe/commit/b490ea48c8dfd5cf33582db1c39219496e0fab13))
+
+## [1.13.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.12.0...wardrowbe-v1.13.0) (2026-11-02)
+
+
+### ✨ Features
+
+* add leggings, camisole, bodysuit, sweatshirt, heels, flats, overalls, poncho and watch types ([bc1fe5e](https://github.com/Anyesh/wardrowbe/commit/bc1fe5e9c7f629b29c7edc0e469e89d6f7df5d32))
+* edit an item's AI tags and secondary and tertiary colours ([700cd68](https://github.com/Anyesh/wardrowbe/commit/700cd6814e9d5d3dca5aabb25d191ed8e74d1ef1))
+* edit an item's AI tags and secondary and tertiary colours ([#300](https://github.com/Anyesh/wardrowbe/issues/300)) ([668002e](https://github.com/Anyesh/wardrowbe/commit/668002e1226c18d48b1b30380f62ca755ccc5e85))
+* score sweatshirts as warm, ponchos as rain layers and camisoles as cold-exposed ([30e9993](https://github.com/Anyesh/wardrowbe/commit/30e999326cb9a9c431b93d6635dd327ffc13555d))
+* stop offering leggings, heels and flats as subtypes now that they are types ([fe41116](https://github.com/Anyesh/wardrowbe/commit/fe411162772434036d9ea411018955a4ae787ca3))
+* tell the tagger how to tell the new types from their neighbours ([36e181c](https://github.com/Anyesh/wardrowbe/commit/36e181c4a7916f90c2d1e3efcce162f81419a77a))
+
+
+### 🐛 Bug Fixes
+
+* bulk select all filters ([#309](https://github.com/Anyesh/wardrowbe/issues/309)) ([5d262fd](https://github.com/Anyesh/wardrowbe/commit/5d262fde79fff47d152c95d81f5a20768bfceb38))
+* **bulk:** apply the view's filters to select-all and refuse unknown keys ([64c4aa0](https://github.com/Anyesh/wardrowbe/commit/64c4aa0092e74a7a25ffd845184d593266304700))
+* clear a subtype that names a type when the item's type changes ([5388267](https://github.com/Anyesh/wardrowbe/commit/5388267ce571a8535b8ea8fed6dec3dfe1ae4f20))
+* **family:** read a missing family as none instead of toasting the 404 ([539bd42](https://github.com/Anyesh/wardrowbe/commit/539bd42d2d7e1baf3c9b9c05f63e15d6c2adf3dc))
+* **family:** read a missing family as none instead of toasting the 404 ([#307](https://github.com/Anyesh/wardrowbe/issues/307)) ([5f7b573](https://github.com/Anyesh/wardrowbe/commit/5f7b573a4f68c518ee285e7b066b61b0e68b9ede))
+* ignore style and season order when diffing tag edits ([c2bd073](https://github.com/Anyesh/wardrowbe/commit/c2bd073edefff50a61ac453bbd197364ab09958d))
+* keep edits honest when tagging finishes mid-edit, and keep colours in step ([494c9ea](https://github.com/Anyesh/wardrowbe/commit/494c9ea095c9a90fd4d7c771674ead4fbdfaf2d4))
+* keep the colour list in step with a primary colour sent inside tags ([86c6b32](https://github.com/Anyesh/wardrowbe/commit/86c6b32879db3aeb14e449579299f8b0bfa5a8a0))
+* never refill a tag the person edited or cleared when re-analysing ([75ce556](https://github.com/Anyesh/wardrowbe/commit/75ce55674d1308882a532caa8c65aca75ba1dd55))
+* **outfits:** filter worn outfits by wear date instead of accepted status ([46bc7a7](https://github.com/Anyesh/wardrowbe/commit/46bc7a7794d777974d95403645f52ae106b33ffb))
+* **outfits:** filter worn outfits by wear date instead of accepted status ([#308](https://github.com/Anyesh/wardrowbe/issues/308)) ([1d6d859](https://github.com/Anyesh/wardrowbe/commit/1d6d8593decebfe397d36ae74c8e2c8e79cb9d2e))
+* **outfits:** follow the cursor when select-all delete passes the bulk cap ([1bcd78a](https://github.com/Anyesh/wardrowbe/commit/1bcd78ac7c932daa5e2b261693178e43e5b3c735))
+* **outfits:** link items with the wardrobe's item query parameter ([0bbca3a](https://github.com/Anyesh/wardrowbe/commit/0bbca3a4d92b9d3cec64a5a09ffdacce41f04d04))
+* **outfits:** link items with the wardrobe's item query parameter ([5cd2519](https://github.com/Anyesh/wardrowbe/commit/5cd2519b1ae4bd0bf6178c68ba4cbe362443ebb6))
+* **outfits:** read item numbers the model echoes as [n] labels ([ea476ef](https://github.com/Anyesh/wardrowbe/commit/ea476efa80455507c916f3f4b52bd739c8cf8df1))
+* **outfits:** read item numbers the model echoes as [n] labels ([e1188fe](https://github.com/Anyesh/wardrowbe/commit/e1188fee6111673b495f4f5da4c46525ed8a6f29))
+* pin redis below 6 because arq cannot install with it ([79fce2c](https://github.com/Anyesh/wardrowbe/commit/79fce2c1eb55f9be97b19fbccadf070461ddbcbe))
+* send colours only when the extra colours change, so a rename cannot drop one ([8bae496](https://github.com/Anyesh/wardrowbe/commit/8bae49600bb2e9d7882814923f4dbbf711ea7304))
+* show a translated toast when saving an item fails ([938e185](https://github.com/Anyesh/wardrowbe/commit/938e185fbb003b3196055e17a665d50974ca636e))
+* stop suggesting leggings in the subtype field placeholder ([617137f](https://github.com/Anyesh/wardrowbe/commit/617137ffdb449f6801e2baa2a1041f4db3f8b9f5))
+* validate tag edits in one place and answer bad values with INVALID_TAG_VALUE ([d83d8da](https://github.com/Anyesh/wardrowbe/commit/d83d8dae185e2321931bf71855009bed0eb5de1f))
+
+
+### 📝 Documentation
+
+* link the android app on google play ([bbe090e](https://github.com/Anyesh/wardrowbe/commit/bbe090ee64d413f330851f4667fe867fa2ea49ff))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump codecov, docker login and metadata actions, and TanStack Query ([0865c88](https://github.com/Anyesh/wardrowbe/commit/0865c887402c5f540f2a6bc5a2e24662dab572b6))
+
+
+### 🧪 Tests
+
+* cover the subtype type check, the tags-primary fallback and a signed-out save ([1062e57](https://github.com/Anyesh/wardrowbe/commit/1062e57b8933627ec3f59d63d3a65480e4940137))
+* fix a type error in the tag-edit tests ([c5f5457](https://github.com/Anyesh/wardrowbe/commit/c5f5457652050118f1240842649525213517ec8f))
+
+
+### 👷 CI/CD
+
+* keep moving image tags in place when their check cannot finish ([0d3c940](https://github.com/Anyesh/wardrowbe/commit/0d3c940ccf4f4614dbe511b09ead8d030e41e69a))
+* let actionlint 1.7.12 accept concurrency queue in docker-publish ([10536e5](https://github.com/Anyesh/wardrowbe/commit/10536e5abfe738eaf89095a41f560b9eb315f465))
+* never move latest or minor image tags back to an older build ([f5fd755](https://github.com/Anyesh/wardrowbe/commit/f5fd755143eb4cc9f69b2569f6fd51b485a9164b))
+* pin the sparse checkout in the publish job and drop its stored credentials ([648c19c](https://github.com/Anyesh/wardrowbe/commit/648c19ca8b2159e5b8869a911dc2d72fb06f11cd))
+* publish version-first image tags (1.10.0-backend) for Renovate ([9194423](https://github.com/Anyesh/wardrowbe/commit/91944235cd837705cb13fe5b94cf1eb468314b75))
+* tag each service's commit image as &lt;service&gt;-sha-&lt;commit&gt; ([8fa8ed2](https://github.com/Anyesh/wardrowbe/commit/8fa8ed2d79300e5f0ca8a87f65f310dcab6e2999))
+
 ## [1.12.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.11.0...wardrowbe-v1.12.0) (2026-10-22)
 
 

@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BookmarkPlus,
+  CalendarClock,
   CalendarPlus,
   ChevronLeft,
   Loader2,
@@ -22,20 +23,23 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
+import { OutfitSeasons } from '@/components/studio/season-chips';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
+import { WornDateForm } from '@/components/shared/worn-date-form';
 import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
 import { useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
-import { getErrorMessage } from '@/lib/api';
+import { useDescribeError } from '@/lib/errors';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 
 export default function OutfitDetailPage() {
   const typeLabel = useTypeLabel();
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
+  const describeError = useDescribeError();
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
   const locale = useLocale();
@@ -49,13 +53,14 @@ export default function OutfitDetailPage() {
   const getUserToday = useUserToday();
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [pickingWornDate, setPickingWornDate] = useState(false);
 
   const isTemplate =
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
   const isWorn = !!outfit?.feedback?.worn_at;
 
   const { data: wearInstancesData } = useOutfits(
-    isTemplate && outfitId ? { cloned_from_outfit_id: outfitId } : {},
+    isTemplate && outfitId ? { cloned_from_outfit_id: outfitId, worn: true } : {},
     1,
     10
   );
@@ -69,13 +74,13 @@ export default function OutfitDetailPage() {
     );
   }
 
-  const handleWearToday = async () => {
+  const handleWear = async (date: string) => {
     try {
-      const result = await wearTodayMutation.mutateAsync({ scheduled_for: getUserToday() });
-      toast.success(t('detail.addedToToday'));
+      const result = await wearTodayMutation.mutateAsync({ scheduled_for: date });
+      toast.success(date === getUserToday() ? t('detail.addedToToday') : t('detail.wearLogged'));
       router.push(`/dashboard/outfits/${result.id}`);
     } catch (error) {
-      toast.error(getErrorMessage(error, t('detail.wearTodayError')));
+      toast.error(describeError(error, t('detail.wearTodayError')));
     }
   };
 
@@ -86,7 +91,7 @@ export default function OutfitDetailPage() {
       toast.success(t('detail.deleted'));
       router.push('/dashboard/outfits');
     } catch (error) {
-      toast.error(getErrorMessage(error, t('detail.deleteError')));
+      toast.error(describeError(error, t('detail.deleteError')));
     }
   };
 
@@ -105,10 +110,11 @@ export default function OutfitDetailPage() {
 
       <div>
         <h1 className="text-2xl font-bold tracking-tight capitalize">{title}</h1>
-        <div className="flex items-center gap-2 mt-2">
+        <div className="flex flex-wrap items-center gap-2 mt-2">
           <Badge variant="outline" className="capitalize">
             {occasionLabel(outfit.occasion)}
           </Badge>
+          <OutfitSeasons seasons={outfit.seasons} />
           <SourceBadge source={outfit.source} />
           <span className="text-sm text-muted-foreground">
             {outfit.scheduled_for
@@ -163,17 +169,17 @@ export default function OutfitDetailPage() {
                 href={`/dashboard/wardrobe?item=${item.id}`}
                 className="group"
               >
-                <div className="relative aspect-square rounded-lg overflow-hidden border bg-muted">
+                <div className="relative aspect-square rounded-lg overflow-hidden border bg-white">
                   {item.thumbnail_url || item.image_url ? (
                     <Image
                       src={(item.thumbnail_url || item.image_url)!}
                       alt={item.name || typeLabel(item.type)}
                       fill
-                      className="object-cover transition-transform group-hover:scale-105"
+                      className="object-contain"
                       sizes="(max-width: 640px) 33vw, 20vw"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
                       <span className="text-xs text-muted-foreground">
                         {typeLabel(item.type)}
                       </span>
@@ -191,13 +197,26 @@ export default function OutfitDetailPage() {
 
       <div className="flex flex-wrap gap-2">
         {isTemplate && (
-          <Button onClick={handleWearToday} disabled={wearTodayMutation.isPending}>
-            {wearTodayMutation.isPending ? (
+          <Button
+            onClick={() => handleWear(getUserToday())}
+            disabled={wearTodayMutation.isPending}
+          >
+            {wearTodayMutation.isPending && !pickingWornDate ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
               <CalendarPlus className="h-4 w-4 mr-2" />
             )}
             {t('detail.wearToday')}
+          </Button>
+        )}
+        {isTemplate && (
+          <Button
+            variant={pickingWornDate ? 'secondary' : 'outline'}
+            onClick={() => setPickingWornDate((open) => !open)}
+            aria-expanded={pickingWornDate}
+          >
+            <CalendarClock className="h-4 w-4 mr-2" />
+            {t('detail.wornOnAnotherDay')}
           </Button>
         )}
         {!isTemplate && (
@@ -224,6 +243,17 @@ export default function OutfitDetailPage() {
           {tc('delete')}
         </Button>
       </div>
+
+      {isTemplate && pickingWornDate && (
+        <WornDateForm
+          today={getUserToday()}
+          submitLabel={t('detail.logWear')}
+          pending={wearTodayMutation.isPending}
+          onSubmit={handleWear}
+          onCancel={() => setPickingWornDate(false)}
+          className="max-w-md"
+        />
+      )}
 
       {isTemplate && wearInstancesData && wearInstancesData.total > 0 && (
         <Card>

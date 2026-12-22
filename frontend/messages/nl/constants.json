@@ -191,7 +191,10 @@
     "turtleneck": "Col",
     "v-neck": "V-hals",
     "windbreaker": "Windjack",
-    "wrap": "Wikkel"
+    "wrap": "Wikkel",
+    "waistcoat": "Gilet",
+    "sweater-vest": "Spencer",
+    "puffer": "Donsjas"
   },
   "timezones": {
     "America/Chicago": "Central Time (VS)",

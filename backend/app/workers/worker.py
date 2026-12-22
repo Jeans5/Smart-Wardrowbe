@@ -6,6 +6,7 @@ from arq.jobs import Job, JobStatus
 from sqlalchemy import and_, or_, select, update
 
 from app.config import get_settings
+from app.custom import plugs
 from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
@@ -17,9 +18,14 @@ from app.workers.notifications import (
     retry_failed_notifications,
     update_learning_profiles,
 )
-from app.workers.queues import IMAGE_PROCESSING_KINDS, TAGGING_QUEUE, queue_for_kind
+from app.workers.queues import (
+    IMAGE_PROCESSING_KINDS,
+    TAGGING_QUEUE,
+    WORKER_MAX_TRIES,
+    queue_for_kind,
+)
 from app.workers.settings import get_redis_settings
-from app.workers.tagging import TAGGING_MAX_TRIES, tag_item_image, worker_job_timeout_seconds
+from app.workers.tagging import tag_item_image, worker_job_timeout_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +58,12 @@ async def recover_stale_processing_items(ctx: dict) -> None:
     db = get_db_session(ctx)
     try:
         candidates = await db.execute(
-            select(ClothingItem.id, ClothingItem.ai_job_id, ClothingItem.processing_kind).where(
+            select(
+                ClothingItem.id,
+                ClothingItem.ai_job_id,
+                ClothingItem.processing_kind,
+                ClothingItem.is_archived,
+            ).where(
                 ClothingItem.status == ItemStatus.processing,
                 or_(
                     and_(
@@ -67,23 +78,34 @@ async def recover_stale_processing_items(ctx: dict) -> None:
             )
         )
         condemned = 0
-        for item_id, ai_job_id, processing_kind in candidates.all():
+        for item_id, ai_job_id, processing_kind, is_archived in candidates.all():
             lost = ai_job_id is None
             if not lost:
                 queue_name = queue_for_kind(processing_kind)
                 job_status = await Job(ai_job_id, redis, _queue_name=queue_name).status()
                 lost = job_status in (JobStatus.not_found, JobStatus.complete)
             if lost:
-                # A rotation or background-removal row never touched AI tagging,
-                # so condemning it must not write ai_raw_response/ai_failed_at -
-                # doing so would start a bogus AI retry cooldown
-                # (claim_error_items_for_retry keys off ai_failed_at).
-                if processing_kind in IMAGE_PROCESSING_KINDS:
+                if is_archived:
+                    values = {
+                        "status": ItemStatus.archived,
+                        "processing_kind": None,
+                        "ai_job_id": None,
+                        "ai_started_at": None,
+                    }
+                elif processing_kind in IMAGE_PROCESSING_KINDS:
+                    # A rotation or background-removal row never touched AI tagging,
+                    # so condemning it must not write ai_raw_response/ai_failed_at -
+                    # doing so would start a bogus AI retry cooldown
+                    # (claim_error_items_for_retry keys off ai_failed_at).
                     values = {"status": ItemStatus.error}
                 else:
                     values = {
                         "status": ItemStatus.error,
-                        "ai_raw_response": {"error": "Job lost or timed out"},
+                        "ai_raw_response": {
+                            "error": "Job lost or timed out",
+                            "error_code": "ANALYSIS_TIMED_OUT",
+                            "error_params": {},
+                        },
                         "ai_failed_at": datetime.now(UTC),
                     }
                 result = await db.execute(
@@ -94,7 +116,7 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                 condemned += result.rowcount
         await db.commit()
         if condemned:
-            logger.warning("Marked %d stale processing items as error", condemned)
+            logger.warning("Settled %d stale processing items", condemned)
     finally:
         await db.close()
 
@@ -127,6 +149,7 @@ class WorkerSettings:
         check_wash_reminders,
         update_learning_profiles,
     ]
+    functions = plugs.worker_functions(functions)
 
     cron_jobs = [
         cron(retry_failed_notifications, minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
@@ -135,6 +158,7 @@ class WorkerSettings:
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
     ]
+    cron_jobs = plugs.worker_cron_jobs(cron_jobs)
 
     on_startup = startup
     on_shutdown = shutdown
@@ -146,7 +170,7 @@ class WorkerSettings:
     # so during a large import they run after the backlog whatever this value is.
     max_jobs = get_settings().ai_tagging_concurrency
     job_timeout = worker_job_timeout_seconds()
-    max_tries = TAGGING_MAX_TRIES
+    max_tries = WORKER_MAX_TRIES
     health_check_interval = 30
     allow_abort_jobs = True
 

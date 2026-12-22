@@ -11,11 +11,10 @@
     "clearSelection": "取消选择",
     "noneSelected": "未选择",
     "reanalyze": "重新分析",
-    "removeBackground": "Remove background",
-    "rotateCcw": "Rotate left",
-    "rotateCw": "Rotate right",
-    "selectAllMatching": "全选匹配的{count}件",
-    "makeProductPhoto": "Make product photo"
+    "removeBackground": "移除背景",
+    "rotateCcw": "向左旋转",
+    "rotateCw": "向右旋转",
+    "selectAllMatching": "全选匹配的{count}件"
   },
   "cancel": "取消",
   "change": "更改",
@@ -75,5 +74,9 @@
   "viewAll": "查看全部",
   "wardrobePrivate": "你的衣橱是私密的，绝不会被分享或出售",
   "you": "你",
-  "youreOffline": "你已离线"
+  "youreOffline": "你已离线",
+  "wornDate": {
+    "future": "请选择今天或更早的日期。",
+    "label": "穿着日期"
+  }
 }

@@ -1,5 +1,6 @@
-import shutil
+import logging
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
@@ -11,6 +12,9 @@ from pillow_heif import register_heif_opener
 
 from app.config import get_settings
 from app.services import background_removal
+from app.utils.errors import Coded, CodedValueError
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
@@ -34,6 +38,10 @@ VARIANTS = (
     ImageVariant("thumbnail_path", "_thumb", 400, 88),
 )
 ORIGINAL = VARIANTS[0]
+
+# A split crop gets this much room around its box (of its longer side) so a box that clips a
+# sleeve or a shoe still includes it.
+SPLIT_CROP_PADDING = 0.02
 
 IMAGE_MIME_TYPES = {
     ".jpg": "image/jpeg",
@@ -59,12 +67,27 @@ def _flatten_to_rgb(image: Image.Image) -> Image.Image:
     return image
 
 
-class ImageTooLargeError(ValueError):
+def _folder_of(image_path: str) -> str:
+    return image_path.rsplit("/", 1)[0]
+
+
+def _missing_image(image_path: str) -> CodedValueError:
+    logger.error("Image not found: %s", image_path)
+    return CodedValueError("Image not found", code="IMAGE_FILE_MISSING")
+
+
+class ImageTooLargeError(Coded, ValueError):
+    code = "IMAGE_TOO_MANY_PIXELS"
+
     def __init__(self, pixels: int, limit_pixels: int):
         self.pixels = pixels
         self.limit_pixels = limit_pixels
+        megapixels = round(pixels / 1_000_000, 1)
+        limit = round(limit_pixels / 1_000_000, 1)
         super().__init__(
-            f"Image is {pixels / 1_000_000:.1f}MP, above the {limit_pixels / 1_000_000:.1f}MP limit"
+            f"Image is {megapixels}MP, above the {limit}MP limit",
+            megapixels=megapixels,
+            limit=limit,
         )
 
 
@@ -139,7 +162,7 @@ class ImageService:
         # Validate file extension
         ext = Path(original_filename).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
-            raise ValueError(f"Unsupported file type: {ext}")
+            raise CodedValueError(f"Unsupported file type: {ext}", code="UNSUPPORTED_IMAGE_TYPE")
 
         image = self._open_bounded(image_data, ext)
 
@@ -148,36 +171,56 @@ class ImageService:
         # transposed here or they end up sideways in storage and in AI tagging.
         image = ImageOps.exif_transpose(image)
 
-        base_name = self._generate_filename(".jpg").rsplit(".", 1)[0]
-        user_path = self._get_user_path(user_id)
-        paths = {}
-
-        for variant in VARIANTS:
-            filename = f"{base_name}{variant.suffix}.jpg"
-            (user_path / filename).write_bytes(self.encode_variant(image, variant))
-            paths[variant.path_field] = f"{user_id}/{filename}"
-
+        self._get_user_path(user_id)
+        paths: dict[str, str] = self._write_variants(image, str(user_id))
         paths["image_hash"] = self._phash_of(image)
         return paths
+
+    def crop_to_jpeg(
+        self, image_path: str, left: float, top: float, width: float, height: float
+    ) -> bytes:
+        """Cut a box (fractions 0-1 of the stored photo) out of it as full-quality JPEG bytes.
+
+        Stored photos are already upright, so a box drawn on one lines up with the pixels.
+        """
+        source = self.storage_path / image_path
+        if not source.exists():
+            raise _missing_image(image_path)
+        with Image.open(source) as opened:
+            image = _flatten_to_rgb(opened)
+            full_w, full_h = image.size
+            x0, y0 = left * full_w, top * full_h
+            x1, y1 = x0 + width * full_w, y0 + height * full_h
+            pad = SPLIT_CROP_PADDING * max(x1 - x0, y1 - y0)
+            box = (
+                max(int(x0 - pad), 0),
+                max(int(y0 - pad), 0),
+                min(int(x1 + pad) + 1, full_w),
+                min(int(y1 + pad) + 1, full_h),
+            )
+            if box[2] - box[0] < 1 or box[3] - box[1] < 1:
+                raise CodedValueError("The box is outside the photo", code="BOX_OUTSIDE_PHOTO")
+            output = BytesIO()
+            image.crop(box).save(output, format="JPEG", quality=VARIANTS[0].quality, optimize=True)
+            return output.getvalue()
 
     def get_image_path(self, relative_path: str) -> Path:
         """Get full path for an image."""
         return self.storage_path / relative_path
 
-    def analysis_source_path(self, image_path: str, original_image_path: str | None) -> Path:
-        """The photo AI tagging should look at: the one taken, not a processed copy.
+    def delete_superseded(
+        self, old: Mapping[str, str | None], new: Mapping[str, str | None]
+    ) -> None:
+        """Delete the files of the columns `new` rewrites that `new` no longer names.
 
-        A product photo is a redraw, so re-analysing it would tag the model's
-        rendition rather than the garment. Falls back to the current image when no
-        backup exists or the file has gone missing.
+        Columns `new` leaves out (a rotate keeps the backup) are untouched. Call it
+        only after `new` is committed, so a failed commit never leaves a row
+        pointing at a deleted file.
         """
-        if original_image_path:
-            backup = self.storage_path / original_image_path
-            if backup.exists():
-                return backup
-        return self.storage_path / image_path
+        kept = {path for path in new.values() if path}
+        self.delete_images({key: old[key] for key in new if key in old and old[key] not in kept})
 
-    def delete_images(self, paths: dict[str, str | None]) -> None:
+    def delete_images(self, paths: Mapping[str, str | None]) -> None:
         """Delete all image files for an item."""
         for path in paths.values():
             if path:
@@ -250,93 +293,53 @@ class ImageService:
         """
         return ImageService.hash_distance(hash1, hash2) <= threshold
 
-    def _save_all_sizes(self, image: Image.Image, image_path: str) -> dict[str, str]:
-        base_path = image_path.rsplit(".", 1)[0]
+    def _write_variants(self, image: Image.Image, folder: str) -> dict[str, str]:
+        # Every rewrite gets a fresh base name, because clients cache images by URL.
+        base_name = self._generate_filename(".jpg").rsplit(".", 1)[0]
         paths = {}
         for variant in VARIANTS:
-            # The original is written back to image_path itself so that the stored path stays valid.
-            path = image_path if variant is ORIGINAL else f"{base_path}{variant.suffix}.jpg"
+            path = f"{folder}/{base_name}{variant.suffix}.jpg"
             (self.storage_path / path).write_bytes(self.encode_variant(image, variant))
             paths[variant.path_field] = path
         return paths
 
+    def _source(self, image_path: str) -> Path:
+        full = self.storage_path / image_path
+        if not full.exists():
+            raise _missing_image(image_path)
+        return full
+
     def remove_background(
         self,
         image_path: str,
+        backup_path: str | None = None,
         bg_color: tuple[int, int, int] = (255, 255, 255),
-        hint: str | None = None,
     ) -> dict[str, str]:
-        base_path = image_path.rsplit(".", 1)[0]
-        original_full = self.storage_path / image_path
+        """Write the cut-out photo under new names and return its columns.
 
-        if not original_full.exists():
-            raise ValueError(f"Image not found: {image_path}")
+        The first removal keeps the untouched photo as the backup, so a later
+        removal never replaces the true original with a processed one.
+        """
+        image = Image.open(self._source(image_path)).convert("RGB")
+        result = background_removal.get_provider().remove(image)
 
-        # Resolved before any file is touched, so a misconfigured provider leaves no
-        # backup behind for an image that was never processed.
-        provider = background_removal.get_provider()
-
-        backup_path = f"{base_path}_orig.jpg"
-        backup_full = self.storage_path / backup_path
-        # A provider that repaints the photo works from the untouched original on every
-        # run; a cut-out provider keeps working on the current image as before.
-        source_full = (
-            backup_full
-            if getattr(provider, "uses_original_source", False) is True and backup_full.exists()
-            else original_full
-        )
-        image = Image.open(source_full).convert("RGB")
-
-        if isinstance(provider, background_removal.GeminiProductPhotoProvider):
-            result = provider.generate(image, bg_color=bg_color, hint=hint)
-        else:
-            result = provider.remove(image)
-
-        # First removal wins: a second removal must not overwrite the true
-        # original with an already-processed image. Written only once the provider
-        # succeeded, so a failed run leaves the item exactly as it was.
-        if not backup_full.exists():
-            shutil.copy2(original_full, backup_full)
-
-        # Composite onto solid color background
         background = Image.new("RGBA", result.size, (*bg_color, 255))
         background.paste(result, mask=result.split()[3])
-        final = background.convert("RGB")
 
-        paths = self._save_all_sizes(final, image_path)
-        paths["original_backup_path"] = backup_path
+        paths = self._write_variants(background.convert("RGB"), _folder_of(image_path))
+        paths["original_image_path"] = backup_path or image_path
         return paths
 
-    def restore_original(self, image_path: str, backup_path: str) -> dict[str, str]:
+    def restore_original(self, backup_path: str) -> dict[str, str]:
         backup_full = self.storage_path / backup_path
         if not backup_full.exists():
-            raise ValueError(f"Backup not found: {backup_path}")
+            raise CodedValueError(f"Backup not found: {backup_path}", code="ORIGINAL_IMAGE_MISSING")
 
         image = Image.open(backup_full).convert("RGB")
-        paths = self._save_all_sizes(image, image_path)
-        backup_full.unlink()
-        return paths
+        return self._write_variants(image, _folder_of(backup_path))
 
     def rotate_image(self, image_path: str, direction: str = "cw") -> dict[str, str]:
-        """
-        Rotate an image and regenerate all sizes.
-
-        Args:
-            image_path: Relative path to the original image (e.g., "user_id/filename.jpg")
-            direction: "cw" for clockwise 90°, "ccw" for counter-clockwise 90°
-
-        Returns:
-            dict with updated paths (same as input since we overwrite)
-        """
-        original_full = self.storage_path / image_path
-
-        if not original_full.exists():
-            raise ValueError(f"Image not found: {image_path}")
-
-        angle = -90 if direction == "cw" else 90  # PIL rotates counter-clockwise by default
-
-        image = _flatten_to_rgb(Image.open(original_full))
-
-        rotated = image.rotate(angle, expand=True)
-
-        return self._save_all_sizes(rotated, image_path)
+        """Rotate 90 degrees ("cw" or "ccw") and write every size under new names."""
+        angle = -90 if direction == "cw" else 90
+        image = _flatten_to_rgb(Image.open(self._source(image_path)))
+        return self._write_variants(image.rotate(angle, expand=True), _folder_of(image_path))

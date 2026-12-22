@@ -70,7 +70,9 @@
       "title": "Beoordelingen van het gezin"
     },
     "imageRotated": "Afbeelding gedraaid",
+    "nextItem": "Volgend stuk",
     "noImage": "Geen afbeelding",
+    "previousItem": "Vorig stuk",
     "rotateFailed": "Afbeelding draaien mislukt",
     "rotateLeft": "Links draaien",
     "rotateRight": "Rechts draaien",

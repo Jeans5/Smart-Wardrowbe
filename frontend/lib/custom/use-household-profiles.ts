@@ -1,8 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/hooks/query-keys';
-import type { HouseholdProfile } from '@/lib/household';
+import type { HouseholdProfile } from '@/lib/custom/household';
+
+const HOUSEHOLD_PROFILES_KEY = ['household-profiles'] as const;
 
 // The list comes from the frontend's own route rather than the backend API, because it is
 // frontend configuration (HOUSEHOLD_PROFILES) next to the dev sign-in it drives.
@@ -20,7 +21,7 @@ async function fetchHouseholdProfiles(): Promise<HouseholdProfile[]> {
 
 export function useHouseholdProfiles() {
   return useQuery({
-    queryKey: queryKeys.householdProfiles,
+    queryKey: HOUSEHOLD_PROFILES_KEY,
     queryFn: fetchHouseholdProfiles,
     staleTime: Infinity,
     retry: false,

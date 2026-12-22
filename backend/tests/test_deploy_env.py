@@ -52,6 +52,22 @@ def test_every_backend_service_merges_the_shared_env(compose):
         assert env.items() >= shared.items(), f"{name} must merge <<: *backend-env unchanged"
 
 
+def test_background_removal_settings_are_shared_and_its_key_stays_on_the_image_worker(compose):
+    shared = {"BG_REMOVAL_PROVIDER", "BG_REMOVAL_MODEL", "BG_REMOVAL_URL"}
+    assert shared <= set(compose["x-backend-env"])
+
+    for name in BACKEND_SERVICES:
+        env = compose["services"][name]["environment"]
+        assert ("BG_REMOVAL_API_KEY" in env) == (name == "image-worker"), name
+
+
+def test_every_backend_service_can_reach_services_on_the_host(compose):
+    # AI_BASE_URL and BG_REMOVAL_URL may point at host.docker.internal.
+    for name in BACKEND_SERVICES:
+        extra_hosts = compose["services"][name].get("extra_hosts", [])
+        assert "host.docker.internal:host-gateway" in extra_hosts, name
+
+
 def test_notification_settings_reach_the_worker(compose):
     worker_env = compose["services"]["worker"]["environment"]
 
@@ -68,6 +84,10 @@ def test_every_compose_key_is_a_setting(compose):
 
 def test_compose_leaves_ai_timeout_default_to_settings(compose):
     assert compose["x-backend-env"]["AI_TIMEOUT"] == "${AI_TIMEOUT:-}"
+
+
+def test_compose_leaves_ai_ui_switch_to_follow_internal_ai(compose):
+    assert compose["x-backend-env"]["AI_UI_ENABLED"] == "${AI_UI_ENABLED:-}"
 
 
 def _k8s_container(filename):
@@ -151,7 +171,7 @@ def test_k8s_frontend_takes_extra_ca_certs_from_the_configmap():
     }
 
 
-@pytest.mark.parametrize("key", ["AI_VISION_ENABLED", "AI_TEXT_ENABLED"])
+@pytest.mark.parametrize("key", ["AI_VISION_ENABLED", "AI_TEXT_ENABLED", "AI_UI_ENABLED"])
 def test_k8s_capability_switches_inherit_the_master_switch(key):
     (configmap,) = _load_repo_yaml("k8s/configmap.yaml")
     assert configmap["data"].get(key, "") == "", f"{key} must stay unset so it inherits"
