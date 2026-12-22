@@ -23,7 +23,7 @@ describe('parseHouseholdProfiles', () => {
   })
 
   it('skips blanks, names without letters or digits, and duplicate addresses', () => {
-    expect(parseHouseholdProfiles(' , ✨ ,Alex,levi')).toEqual([{ name: 'Alex', email: 'alex@home.arpa' }])
+    expect(parseHouseholdProfiles(' , ✨ ,Alex,alex')).toEqual([{ name: 'Alex', email: 'alex@home.arpa' }])
   })
 
   it('returns nothing for an unset variable', () => {
