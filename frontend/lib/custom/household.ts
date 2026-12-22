@@ -1,7 +1,7 @@
 // Household profiles turn the dev sign-in into a "who is getting dressed?" picker, for a shared
 // tablet where each family member should switch with one tap. They are read from the frontend's
 // HOUSEHOLD_PROFILES variable, a comma-separated list of names with an optional address after a
-// colon: "Levi, Julie:julie@example.com, Sienna". A name without an address gets
+// colon: "Alex, Robin:robin@example.com, Sam". A name without an address gets
 // <slug>@home.arpa, the special-use domain for home networks, which the backend accepts.
 //
 // The picker only works where the dev sign-in does (no password), so it is meant for a private

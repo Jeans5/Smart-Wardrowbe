@@ -3,16 +3,16 @@ import { householdProfilesFromEnv, parseHouseholdProfiles } from '@/lib/custom/h
 
 describe('parseHouseholdProfiles', () => {
   it('gives each bare name a home.arpa address', () => {
-    expect(parseHouseholdProfiles('Levi, Julie ,Sienna')).toEqual([
-      { name: 'Levi', email: 'levi@home.arpa' },
-      { name: 'Julie', email: 'julie@home.arpa' },
-      { name: 'Sienna', email: 'sienna@home.arpa' },
+    expect(parseHouseholdProfiles('Alex, Robin ,Sam')).toEqual([
+      { name: 'Alex', email: 'alex@home.arpa' },
+      { name: 'Robin', email: 'robin@home.arpa' },
+      { name: 'Sam', email: 'sam@home.arpa' },
     ])
   })
 
   it('keeps an explicit address after the colon', () => {
-    expect(parseHouseholdProfiles('Julie:julie@example.com')).toEqual([
-      { name: 'Julie', email: 'julie@example.com' },
+    expect(parseHouseholdProfiles('Robin:robin@example.com')).toEqual([
+      { name: 'Robin', email: 'robin@example.com' },
     ])
   })
 
@@ -23,7 +23,7 @@ describe('parseHouseholdProfiles', () => {
   })
 
   it('skips blanks, names without letters or digits, and duplicate addresses', () => {
-    expect(parseHouseholdProfiles(' , ✨ ,Levi,levi')).toEqual([{ name: 'Levi', email: 'levi@home.arpa' }])
+    expect(parseHouseholdProfiles(' , ✨ ,Alex,levi')).toEqual([{ name: 'Alex', email: 'alex@home.arpa' }])
   })
 
   it('returns nothing for an unset variable', () => {
@@ -34,10 +34,10 @@ describe('parseHouseholdProfiles', () => {
 
 describe('householdProfilesFromEnv', () => {
   it('stays off unless the passwordless dev sign-in is on', () => {
-    const env = { HOUSEHOLD_PROFILES: 'Levi', NODE_ENV: 'production' } as unknown as NodeJS.ProcessEnv
+    const env = { HOUSEHOLD_PROFILES: 'Alex', NODE_ENV: 'production' } as unknown as NodeJS.ProcessEnv
     expect(householdProfilesFromEnv(env)).toEqual([])
     expect(householdProfilesFromEnv({ ...env, DEV_MODE: 'true' })).toEqual([
-      { name: 'Levi', email: 'levi@home.arpa' },
+      { name: 'Alex', email: 'alex@home.arpa' },
     ])
   })
 })

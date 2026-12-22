@@ -18,9 +18,9 @@ vi.mock('next-intl', () => ({
 }))
 
 const PROFILES = [
-  { name: 'Levi', email: 'levi@home.arpa' },
-  { name: 'Julie', email: 'julie@home.arpa' },
-  { name: 'Sienna', email: 'sienna@home.arpa' },
+  { name: 'Alex', email: 'alex@home.arpa' },
+  { name: 'Robin', email: 'robin@home.arpa' },
+  { name: 'Sam', email: 'sam@home.arpa' },
 ]
 
 function show(ui: ReactNode, profiles: unknown[]) {
@@ -39,12 +39,12 @@ describe('HouseholdPicker', () => {
 
   it('signs in with one tap on a name', async () => {
     show(picker, PROFILES)
-    expect(await screen.findAllByRole('button', { name: /Levi|Julie|Sienna/ })).toHaveLength(3)
+    expect(await screen.findAllByRole('button', { name: /Alex|Robin|Sam/ })).toHaveLength(3)
     expect(screen.queryByText('the sign-in form')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Julie' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Robin' }))
     expect(signIn).toHaveBeenCalledWith('dev-credentials', {
-      email: 'julie@home.arpa',
-      name: 'Julie',
+      email: 'robin@home.arpa',
+      name: 'Robin',
       callbackUrl: '/dashboard',
     })
   })

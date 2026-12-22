@@ -14,8 +14,8 @@ describe('/auth/logout with AUTH_TRUST_HOST', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it.each([
-    [{ host: '192.168.0.95:3000' }, 'http://192.168.0.95:3000/login?loggedOut=1'],
-    [{ host: '100.120.177.109:3000' }, 'http://100.120.177.109:3000/login?loggedOut=1'],
+    [{ host: '192.168.0.10:3000' }, 'http://192.168.0.10:3000/login?loggedOut=1'],
+    [{ host: '100.64.0.10:3000' }, 'http://100.64.0.10:3000/login?loggedOut=1'],
     [
       { 'x-forwarded-host': 'kast.example.com', 'x-forwarded-proto': 'https', host: 'x' },
       'https://kast.example.com/login?loggedOut=1',
